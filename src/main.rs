@@ -75,7 +75,7 @@ fn view(state: &AppState) -> Element<'_, Message> {
 
     let ast_text = match &state.ast_result {
         Ok(expr) => format!("{:#?}", expr), 
-        Err(e) => format!("Parse error: found {}, expected one of {}", e.found, e.expected)
+        Err(e) => format!("Parse error: found {}, expected {}", e.found, e.expected)
     };
 
     column![input_field, text(ast_text)]

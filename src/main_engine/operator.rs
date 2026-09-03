@@ -1,4 +1,4 @@
-use crate::{big_num::types::{BigInt, Sign}, main_engine::functions::{Registry, default_registry}, parser::driver::Expr};
+use crate::{big_num::types::{BigInt, Sign}, main_engine::functions::default_registry, parser::driver::Expr};
 
 pub enum Operator {
     Add,
@@ -37,16 +37,15 @@ impl Operator {
             Operator::Exp => {
                 match default_registry().get("pow") {
                     None => {
-                        Some(BigInt::zero())
+                        None
                     }
                     Some(f) => {
                         match f.eval(&vec![Expr::Number(a),Expr::Number(b)]) {
                             Expr::Number(a) => Some(a),
-                            _ => todo!()
+                            _ => None
                         }
                     }
                 }
-                // Some(power(a,b.data.arms[0] as u32))
             },
         }
     }
