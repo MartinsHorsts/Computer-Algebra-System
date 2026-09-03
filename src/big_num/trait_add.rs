@@ -61,8 +61,8 @@ impl Add<BigInt> for BigInt {
                     data: self.data.add_magnitude(&rhs.data).normalise() 
                 }
             },
-            (Sign::Positive, Sign::Negative) => self - rhs,
-            (Sign::Negative, Sign::Positive) => rhs - self,
+            (Sign::Positive, Sign::Negative) => self - BigInt { sign: Sign::Positive, data: rhs.data },
+            (Sign::Negative, Sign::Positive) => rhs - BigInt { sign: Sign::Positive, data: self.data },
         }
     }
 }

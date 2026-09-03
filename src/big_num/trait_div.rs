@@ -96,7 +96,7 @@ impl Div<BigInt> for BigInt {
     fn div(self, rhs: Self) -> Self::Output {
         match (self.sign, rhs.sign) {
             (Sign::Positive, Sign::Positive) | (Sign::Negative, Sign::Negative) => {
-                let (ans, rem) = self.data.div_magnitudes(rhs.data);
+                let  (ans, mut rem) = self.data.div_magnitudes(rhs.data);
                 (BigInt {
                     sign: Sign::Positive,
                     data: ans
@@ -108,7 +108,7 @@ impl Div<BigInt> for BigInt {
                 )
             }
             (Sign::Positive, Sign::Negative) | (Sign::Negative, Sign::Positive) => {
-                let (ans, rem) = self.data.div_magnitudes(rhs.data);
+                let (ans, mut rem) = self.data.div_magnitudes(rhs.data);
                 (BigInt {
                     sign: Sign::Negative,
                     data: ans

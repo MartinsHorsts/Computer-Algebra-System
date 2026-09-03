@@ -3,14 +3,14 @@ mod parser;
 mod main_engine;
 mod big_num;
 
-use iced::{Element};
+use iced::Element;
 use iced::widget::{column, text, text_input};
 
+use crate::main_engine::functions::Registry;
 use crate::main_engine::simplify::simplify;
 use crate::parser::driver::{Expr, ParserError, parse_input};
-use crate::parser::{ParsingTable, build_table_from_grammar, load_grammar_from_file, print_parsing_table};
+use crate::parser::{ParsingTable, build_table_from_grammar, parse_grammar_lines, print_parsing_table};
 use crate::parser::types::{GrammarSpec};
-
 
 
 fn main() -> iced::Result {
@@ -24,15 +24,17 @@ struct AppState {
     grammar: GrammarSpec,
     table: ParsingTable,
     ast_result: Result<Expr, ParserError>,
+    registry: Registry
 }
 
 impl Default for AppState {
     fn default() -> Self {
-        let grammar = load_grammar_from_file("math.grammar").unwrap();
+        let grammar = parse_grammar_lines();
         let table = build_table_from_grammar(&grammar);
         print_parsing_table(&table);
         let lexer = tokeniser::Lexer::new(" ");
         let ast_result = parse_input(lexer.clone(), &grammar, &table);
+        let registry = Registry::default();
 
         Self { 
             user_input: String::from(" "),
@@ -40,6 +42,7 @@ impl Default for AppState {
             grammar,
             table,
             ast_result,
+            registry
         }
     }
 }
@@ -57,7 +60,7 @@ fn update(state: &mut AppState, message: Message) {
             state.parsed_input = lexer.clone().collect();
             let mut ast_result = parse_input(lexer, &state.grammar, &state.table);
             ast_result = match ast_result {
-                Ok(expr) => Result::Ok(simplify(expr)),
+                Ok(expr) => Result::Ok(simplify(expr, &state.registry).unwrap()),
                 Err(e) => Result::Err(e)
             };
             state.ast_result = ast_result;

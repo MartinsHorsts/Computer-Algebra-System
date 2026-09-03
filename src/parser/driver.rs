@@ -1,5 +1,3 @@
-use core::panic;
-
 use crate::{big_num::types::BigInt, parser::{Action, ParsingTable,types::{GrammarSpec, ProductionRule, Shapes, Symbol}}, tokeniser::{Lexer, Token, TokenType}};
 use crate::tokeniser::TokenData;
 
@@ -12,12 +10,7 @@ pub enum Expr {
     UnaryOp(String, Box<Expr>),
     Equation(Box<Expr>, Box<Expr>)
     
-    /*
-    Add(Box<Expr>,Box<Expr>),
-    Sub(Box<Expr>,Box<Expr>),
-    Mul(Box<Expr>,Box<Expr>),
-    Div(Box<Expr>,Box<Expr>),
-    */
+    
 }
 
 pub struct ParserError {

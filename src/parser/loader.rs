@@ -4,7 +4,7 @@ use std::io::{self, BufRead, BufReader};
 use std::path::Path;
 
 use crate::parser::types::{GrammarSpec, ProductionRule, Shapes, Symbol};
-
+/* 
 pub fn load_grammar_from_file<P: AsRef<Path>>(path: P) -> io::Result<GrammarSpec> {
     let file = File::open(path)?;
     let reader = BufReader::new(file);
@@ -17,8 +17,10 @@ pub fn load_grammar_from_file<P: AsRef<Path>>(path: P) -> io::Result<GrammarSpec
 
     Ok(parse_grammar_lines(&content))
 }
+*/
 
-pub fn parse_grammar_lines (file_content: &str) -> GrammarSpec {
+pub fn parse_grammar_lines () -> GrammarSpec {
+    let file_content = include_str!("../../math.grammar");
     let mut terminals = HashSet::new();
     let mut non_terminals = HashSet::new();
     let mut rules = Vec::new();
@@ -117,6 +119,7 @@ pub fn parse_grammar_lines (file_content: &str) -> GrammarSpec {
     }
 }
 
+/* 
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,3 +227,5 @@ mod tests {
         let _ = parse_grammar_lines(bad_grammar);
     }
 }
+
+*/

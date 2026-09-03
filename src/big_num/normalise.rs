@@ -14,7 +14,8 @@ impl BigUInt {
         }
     }
 
-    pub fn is_zero(&self) -> bool {
+    pub fn is_zero(&mut self) -> bool {
+        self.normalise_self();
         if self.arms.len() > 1 {
             return false
         } else if self.arms.len() == 1 {

@@ -7,11 +7,10 @@ pub mod driver;
 
 use std::collections::BTreeSet;
 
-pub use loader::load_grammar_from_file;
 pub use analysis::{compute_first_sets, compute_follow_sets};
 pub use lr_graph::{build_lr_automaton};
 pub use table::{Action, build_parsing_table, ParsingTable};
-
+pub use loader::parse_grammar_lines;
 use crate::parser::types::GrammarSpec;
 
 

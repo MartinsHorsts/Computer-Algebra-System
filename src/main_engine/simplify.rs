@@ -1,8 +1,31 @@
-use crate::{big_num::types::*, main_engine::operator::Operator, parser::driver::Expr};
+use crate::{big_num::types::*, main_engine::{functions::Registry, operator::Operator}, parser::driver::Expr};
 
-pub fn simplify(mut expr: Expr) -> Expr {
-    expr.for_each_child(|child| *child = simplify(std::mem::replace(child, Expr::Number(BigInt { sign: Sign::Zero, data: BigUInt{arms: vec!(0)}}))));
-    fold(expr)
+#[derive(Debug)]
+pub enum EngineError {
+    BadArity { name: String, expected: String, got: usize },
+}
+
+pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
+    expr.try_for_each_child(|child| -> Result<(), EngineError> {
+        *child = simplify(std::mem::replace(child, Expr::Number(BigInt::one())), registry)?;
+        Ok(())
+    })?;
+    
+    if let Expr::Function(name,args ) = &expr {
+        if let Some(f) = registry.get(name) {
+            if !f.arity().accepts(args.len()) {
+                return Err(EngineError::BadArity {
+                    name: name.clone(),
+                    expected: f.arity().description(),
+                    got: args.len(),
+                });
+            }
+            return simplify(f.eval(args), registry);
+        }
+    }
+
+
+    Ok(fold(expr))
 }
 
 fn fold(expr: Expr) -> Expr {

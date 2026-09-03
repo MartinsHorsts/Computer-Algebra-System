@@ -1,3 +1,5 @@
+use crate::big_num::types::Sign::Positive;
+
 
 #[derive(Clone, Copy, Ord, Eq, PartialEq, PartialOrd, Debug)]
 pub enum Sign {
@@ -20,4 +22,13 @@ pub struct BigInt {
 enum ParseError {
     InvalidDigit,
     EmptyString,
+}
+
+impl BigInt {
+    pub fn one() -> BigInt {
+        BigInt {sign: Sign::Positive, data: BigUInt { arms: vec![1] }}
+    }
+    pub fn zero() -> BigInt {
+        BigInt {sign: Sign::Zero, data: BigUInt { arms: vec![0] }}
+    }
 }
