@@ -13,7 +13,7 @@ pub use table::{Action, build_parsing_table, ParsingTable};
 pub use loader::parse_grammar_lines;
 use crate::parser::types::GrammarSpec;
 
-
+/// Single function to create ParsingTable from a GrammarSpec
 pub fn build_table_from_grammar (grammar: &GrammarSpec) -> ParsingTable {
     let automaton = build_lr_automaton(&grammar);
     let first_sets = compute_first_sets(&grammar);
@@ -22,6 +22,8 @@ pub fn build_table_from_grammar (grammar: &GrammarSpec) -> ParsingTable {
     build_parsing_table(&grammar, &automaton, &follow_sets)
 }
 
+
+/// Debug function to print formatted parsing table to console
 pub fn print_parsing_table(table: &ParsingTable) {
     // 1. Gather all unique state IDs in the system to ensure sorted rendering
     let mut state_ids = BTreeSet::new();

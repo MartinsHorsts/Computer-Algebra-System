@@ -1,33 +1,17 @@
 use std::collections::HashSet;
-use std::fs::File;
-use std::io::{self, BufRead, BufReader};
-use std::path::Path;
 
 use crate::parser::types::{GrammarSpec, ProductionRule, Shapes, Symbol};
-/* 
-pub fn load_grammar_from_file<P: AsRef<Path>>(path: P) -> io::Result<GrammarSpec> {
-    let file = File::open(path)?;
-    let reader = BufReader::new(file);
 
-    let mut content = String::new();
-    for line in reader.lines() {
-        content.push_str(&line?);
-        content.push('\n');
-    }
-
-    Ok(parse_grammar_lines(&content))
-}
-*/
-
+/// Load and parse grammar file and convert into GrammarSpec
 pub fn parse_grammar_lines () -> GrammarSpec {
-    let file_content = include_str!("../../math.grammar");
+    let file_content = include_str!("../../math.grammar"); // Ensure grammar file is included during compile time and program can be run from a different directory
     let mut terminals = HashSet::new();
     let mut non_terminals = HashSet::new();
     let mut rules = Vec::new();
     let mut rule_id_counter = 0;
 
-    for (line_num, raw_line) in file_content.lines().enumerate() {
-        let line = raw_line.trim();
+    for (line_num, raw_line) in file_content.lines().enumerate() { // Iterate over all lines in the file
+        let line = raw_line.trim(); // Remove leading and trailing whitespace characters
         
         if line.is_empty() || line.starts_with('#') {
             continue;

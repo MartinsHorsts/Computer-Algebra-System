@@ -9,8 +9,6 @@ pub enum Expr {
     BinaryOp(String, Box<Expr>, Box<Expr>),
     UnaryOp(String, Box<Expr>),
     Equation(Box<Expr>, Box<Expr>)
-    
-    
 }
 
 pub struct ParserError {
@@ -24,6 +22,10 @@ enum StackValue {
     Node(Expr),
 }
 
+/// Main parser function 
+/// Consumes Tokens and reference to GrammarSpec and ParsingTable 
+/// Returns Result of Abstract Syntax Tree (Expr) or ParserError 
+
 pub fn parse_input(
     tokens: Lexer,
     grammar: &GrammarSpec,
@@ -33,14 +35,14 @@ pub fn parse_input(
     let mut value_stack: Vec<StackValue> = Vec::new();
 
     let mut lookahead_iter = tokens.clone().peekable();
-    let mut current_lookahead = match lookahead_iter.next() {
+    let mut current_lookahead = match lookahead_iter.next() { // 
         Some(token) => token,
         None => return Err(ParserError { found: "End of Input".to_string(), expected: "an expression".to_string() })
     };
 
     loop {
         let current_state = state_stack.last().unwrap().clone();
-        let terminal_name: String = match &current_lookahead.token_type {
+        let terminal_name: String = match &current_lookahead.token_type { // Match Token to Terminal Name
             TokenType::Operator(op_name) => op_name.clone(),
             TokenType::Error => "ERROR".to_string(),
             TokenType::FUNCTION => "FUNCTION".to_string(),
@@ -49,34 +51,32 @@ pub fn parse_input(
             TokenType::EOF => "EOF".to_string(),
         };
 
-        let action = table.action_table.get(&(current_state, terminal_name));
+        let action = table.action_table.get(&(current_state, terminal_name)); // Fetch action from ParsingTable
 
-        if action == None {
+        if action == None { // Return Parse Error if no action is found for the current state and terminal name
             return Err(build_parse_error(current_state, &current_lookahead, &table, &grammar));
         }
 
-        match action.unwrap() {
-            Action::Shift(next_state) => {
+        match action.unwrap() { 
+            Action::Shift(next_state) => { // Action = Shift -> Push the current lookahead to the value stack and add the next state to the state stack
                 value_stack.push(StackValue::Term(current_lookahead.token_data.clone()));
                 state_stack.push(next_state.clone());
                 current_lookahead = match lookahead_iter.next() {
                     Some(token) => token,
-                    None => Token {token_type: TokenType::EOF, token_data: TokenData::None }
+                    None => Token { token_type: TokenType::EOF, token_data: TokenData::None }
                 }; 
             }
 
-            Action::Reduce(rule_id) => {
+            Action::Reduce(rule_id) => { // Action = Reduce -> Remove the next n items from the value stack and build new expr from the rule and popped values
                 let rule = &grammar.rules[*rule_id].clone();
                 let n = rule.rhs.len();
 
                 let mut children = Vec::new();
 
-                for _i in 0..n {
+                for _i in (0..n).rev() {
                     children.push(value_stack.pop().unwrap());
                     state_stack.pop().unwrap();
                 }
-
-                children.reverse();
 
                 let new_expr = build_expr_from_rule(rule, children);
 
@@ -87,14 +87,14 @@ pub fn parse_input(
                 state_stack.push(next_state.clone());
             }
 
-            Action::Accept => {
+            Action::Accept => { // Action = Accept -> AST has finished construction, Convert from StackValue into standalone Expr
                 let constructed_tree = value_stack.pop().unwrap();
                 match constructed_tree {
                     StackValue::Node(valid_tree) => {
                         return Ok(valid_tree);
                     }
                     StackValue::Term(_) => {
-                        panic!("This should never happen...")
+                        panic!("")
                     }
                 }
             }
@@ -102,6 +102,8 @@ pub fn parse_input(
     }
 }
 
+
+/// Takes a vector of StackValues and a reference to a production rule and matches the shape to create the relevant Expr
 fn build_expr_from_rule(rule: &ProductionRule,mut children: Vec<StackValue>) -> Expr {
     match rule.rule_shape {
         Shapes::Leaf => {
@@ -184,6 +186,7 @@ fn build_expr_from_rule(rule: &ProductionRule,mut children: Vec<StackValue>) -> 
     }
 }
 
+/// Helper Function to create Parse Errors from current parser state
 fn build_parse_error(state: usize, lookahead_token: &Token, table: &ParsingTable, grammar: &GrammarSpec ) -> ParserError {
     let mut expected: String = "".to_string(); 
     for terminal in &grammar.terminals {
@@ -195,6 +198,7 @@ fn build_parse_error(state: usize, lookahead_token: &Token, table: &ParsingTable
     return ParserError {found: format!("{:?}", lookahead_token), expected: expected};
 }
 
+/// Helper Function to convert Stack Value to Expr
 fn stack_value_to_expr (value: StackValue) -> Expr {
     match value {
         StackValue::Node(expr) => expr,

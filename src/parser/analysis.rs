@@ -5,7 +5,7 @@ use crate::parser::types::{GrammarSpec, Symbol};
 pub fn compute_first_sets(grammar: &GrammarSpec) -> HashMap<String, HashSet<String>> {
     let mut first_sets: HashMap<String, HashSet<String>> = HashMap::new();
 
-    for non_terminal in &grammar.non_terminals {
+    for non_terminal in &grammar.non_terminals { // Create HashMap entries for all non terminals
         first_sets.insert(non_terminal.clone(), HashSet::new());
     }
 

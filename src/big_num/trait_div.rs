@@ -1,6 +1,11 @@
 use crate::big_num::types::{BigInt, BigUInt, Sign};
 use std::{ops::Div as Div, u64};
 
+
+// Improved Division by invariant Integers - Niels Moller and Torbjorn Granlund
+// https://gmplib.org/~tege/division-paper.pdf
+
+
 impl BigUInt {
 
     fn div_magnitudes(self, divisor: BigUInt) -> (BigUInt, BigUInt) {
