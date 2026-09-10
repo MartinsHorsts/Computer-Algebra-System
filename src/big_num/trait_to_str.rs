@@ -1,15 +1,16 @@
-use std::fmt::Display as Display;
+use std::fmt::Display;
 
 use crate::big_num::{base_converter::denary_to_big_int, types::BigInt};
 
 impl Display for BigInt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        while self != &BigInt::zero() {
-            let mut big_int_div_10: (BigInt, BigInt) = (self.clone(), BigInt::zero());
+        let mut num_as_str: String = Default::default();
+        let mut big_int_div_10: (BigInt, BigInt) = (self.clone(), BigInt::zero());
+        while big_int_div_10.0 != BigInt::zero() {
             big_int_div_10 = big_int_div_10.0 / denary_to_big_int("10".to_string());
-           
+            let remainder_as_string = big_int_div_10.1.data.arms[0].to_string(); // Cast Remainder BigInt -> u64 -> String
+            num_as_str.push_str(&remainder_as_string);
         }
-        todo!()
+        write!(f, "{}", num_as_str)
     }
-    
 }
