@@ -284,3 +284,35 @@ fn stack_value_to_expr(value: StackValue) -> Expr {
         StackValue::Term(t) => panic!("Cannot convert {:?} directly into expr", t),
     }
 }
+
+impl std::fmt::Display for Expr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Expr::Number(num) => return write!(f, "{}", num.to_string()),
+            Expr::Variable(var) => return write!(f, "{}", var),
+            Expr::Function(function_name, expr_list) => {
+                let mut expr_list_as_string: String = Default::default();
+                for expr in expr_list {
+                    expr_list_as_string.push_str(&expr.to_string());
+                }
+
+                write!(f, "{}({})", function_name, expr_list_as_string)
+            }
+            Expr::BinaryOp(operator_name, arg1, arg2) => {
+                write!(
+                    f,
+                    "{} {} {}",
+                    arg1.to_string(),
+                    operator_name,
+                    arg2.to_string()
+                )
+            }
+            Expr::UnaryOp(operator_name, arg) => {
+                write!(f, "{}{}", arg.to_string(), operator_name)
+            }
+            Expr::Equation(lhs, rhs) => {
+                write!(f, "{} = {}", lhs.to_string(), rhs.to_string())
+            }
+        }
+    }
+}

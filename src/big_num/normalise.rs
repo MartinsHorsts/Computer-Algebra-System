@@ -1,4 +1,7 @@
-use crate::big_num::types::BigUInt;
+use crate::big_num::{
+    normalise,
+    types::{BigInt, BigUInt},
+};
 
 impl BigUInt {
     pub fn normalise(mut self) -> BigUInt {
@@ -26,6 +29,14 @@ impl BigUInt {
             }
         } else {
             return true;
+        }
+    }
+}
+
+impl BigInt {
+    pub fn check_if_zero(&mut self) {
+        if self.data.is_zero() {
+            self.sign = super::types::Sign::Zero;
         }
     }
 }

@@ -73,7 +73,7 @@ fn view(state: &AppState) -> Element<'_, Message> {
         text_input("Enter your input here!", &state.user_input).on_input(Message::InputChanged);
 
     let ast_text = match &state.ast_result {
-        Ok(expr) => format!("{:#?}", expr),
+        Ok(expr) => format!("{}", expr),
         Err(e) => format!("Parse error: found {}, expected {}", e.found, e.expected),
     };
 
