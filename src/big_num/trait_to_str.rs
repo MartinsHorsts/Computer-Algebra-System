@@ -8,8 +8,10 @@ impl Display for BigInt {
         let mut big_int_div_10: (BigInt, BigInt) = (self.clone(), BigInt::zero());
         while big_int_div_10.0 != BigInt::zero() {
             big_int_div_10 = big_int_div_10.0 / denary_to_big_int("10".to_string());
-            let remainder_as_string = big_int_div_10.1.data.arms[0].to_string(); // Cast Remainder BigInt -> u64 -> String
-            num_as_str.push_str(&remainder_as_string);
+            let mut remainder_as_string: String = big_int_div_10.1.data.arms[0].to_string(); // Cast Remainder BigInt -> u64 -> String
+            remainder_as_string.push_str(&num_as_str);
+            num_as_str = remainder_as_string;
+            big_int_div_10.0.check_if_zero();
         }
         write!(f, "{}", num_as_str)
     }
