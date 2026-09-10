@@ -7,7 +7,7 @@ impl shl<u32> for BigInt {
     fn shl(mut self, rhs: u32) -> Self::Output {
         if rhs == 0 {
             self.data.arms.push(0u64);
-            return self
+            return self;
         }
 
         let length = self.data.arms.len();
@@ -21,7 +21,10 @@ impl shl<u32> for BigInt {
 
         output[length] = carry;
 
-        return BigInt {sign: self.sign.clone(), data: BigUInt { arms: output }}
+        return BigInt {
+            sign: self.sign.clone(),
+            data: BigUInt { arms: output },
+        };
     }
 }
 
@@ -31,7 +34,7 @@ impl shl<u32> for BigUInt {
     fn shl(mut self, rhs: u32) -> Self::Output {
         if rhs == 0 {
             self.arms.push(0u64);
-            return self
+            return self;
         }
 
         let length = self.arms.len();
@@ -45,6 +48,6 @@ impl shl<u32> for BigUInt {
 
         output[length] = carry;
 
-        return BigUInt {arms: output}
+        return BigUInt { arms: output };
     }
 }

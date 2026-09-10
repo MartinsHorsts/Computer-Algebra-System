@@ -1,5 +1,8 @@
+use crate::parser::{
+    lr_graph::LrAutomaton,
+    types::{GrammarSpec, Symbol},
+};
 use std::collections::{HashMap, HashSet};
-use crate::parser::{lr_graph::LrAutomaton, types::{GrammarSpec, Symbol}};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -11,10 +14,10 @@ pub enum Action {
 #[derive(Debug)]
 pub struct ParsingTable {
     pub action_table: HashMap<(usize, String), Action>, // (ID, Symbol), Action
-    pub goto_table: HashMap<(usize, String), usize>, // (ID, Symbol), Action
+    pub goto_table: HashMap<(usize, String), usize>,    // (ID, Symbol), Action
 }
 
-pub fn build_parsing_table (
+pub fn build_parsing_table(
     grammar: &GrammarSpec,
     automaton: &LrAutomaton,
     follow_sets: &HashMap<String, HashSet<String>>,
@@ -29,9 +32,12 @@ pub fn build_parsing_table (
                     let key = (state.id, terminal_name.clone());
 
                     if let Some(existing) = action_table.get(&key) {
-                        panic!("Reduce/Reduce conflict detected in state {} on terminal '{}'. Existing {:?}", state.id, terminal_name, existing);
+                        panic!(
+                            "Reduce/Reduce conflict detected in state {} on terminal '{}'. Existing {:?}",
+                            state.id, terminal_name, existing
+                        );
                     }
-                    action_table.insert(key,Action::Shift(target_id));
+                    action_table.insert(key, Action::Shift(target_id));
                 }
                 Symbol::NonTerminal(non_terminal_name) => {
                     goto_table.insert((state.id, non_terminal_name.clone()), target_id);
@@ -48,26 +54,29 @@ pub fn build_parsing_table (
                 } else {
                     if let Some(follows) = follow_sets.get(&rule.lhs) {
                         for terminal in follows {
-
                             let key = (state.id, terminal.clone());
 
                             if let Some(existing) = action_table.get(&key) {
                                 match existing {
                                     Action::Shift(_) => {
-                                        panic!("Shift/Reduce conflict found in State {} on terminal '{}' when trying to reduce rule {}", state.id, terminal, rule.id);
+                                        panic!(
+                                            "Shift/Reduce conflict found in State {} on terminal '{}' when trying to reduce rule {}",
+                                            state.id, terminal, rule.id
+                                        );
                                     }
                                     Action::Reduce(old_id) => {
                                         if *old_id != rule.id {
-                                            panic!("Reduce/Reduce conflict found in State {} on terminal '{}' between rule {} and rule {}.", state.id, terminal, old_id, rule.id,)
+                                            panic!(
+                                                "Reduce/Reduce conflict found in State {} on terminal '{}' between rule {} and rule {}.",
+                                                state.id, terminal, old_id, rule.id,
+                                            )
                                         }
                                     }
                                     Action::Accept => {}
-
                                 }
                             }
 
                             action_table.insert(key, Action::Reduce(rule.id));
-
                         }
                     }
                 }
@@ -75,7 +84,8 @@ pub fn build_parsing_table (
         }
     }
 
-
-    ParsingTable { action_table, goto_table }
+    ParsingTable {
+        action_table,
+        goto_table,
+    }
 }
-

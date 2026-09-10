@@ -1,5 +1,8 @@
-use std::{collections::{HashMap, HashSet}, hash::Hash};
 use crate::parser::types::{GrammarSpec, Symbol};
+use std::{
+    collections::{HashMap, HashSet},
+    hash::Hash,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Lr0Item {
@@ -19,10 +22,7 @@ pub struct LrAutomaton {
     pub states: Vec<State>,
 }
 
-pub fn closure(
-    initial_items: &HashSet<Lr0Item>, 
-    grammar: &GrammarSpec
-) -> HashSet<Lr0Item> {
+pub fn closure(initial_items: &HashSet<Lr0Item>, grammar: &GrammarSpec) -> HashSet<Lr0Item> {
     let mut closure_set = initial_items.clone();
 
     let mut worklist: Vec<Lr0Item> = initial_items.iter().cloned().collect();
@@ -33,9 +33,7 @@ pub fn closure(
         let rule = &grammar.rules[item.rule_id];
 
         if let Some(Symbol::NonTerminal(non_terminal_name)) = rule.rhs.get(item.dot_position) {
-
             if expanded_non_terminals.insert(non_terminal_name.clone()) {
-
                 for sub_rule in &grammar.rules {
                     if sub_rule.lhs == *non_terminal_name {
                         let new_item = Lr0Item {
@@ -49,65 +47,51 @@ pub fn closure(
                     }
                 }
             }
-
         }
     }
 
-
-
     closure_set
-} 
+}
 
-
-pub fn goto(
-    items: &HashSet<Lr0Item>,
-    symbol: &Symbol,
-    grammar: &GrammarSpec,
-) -> HashSet<Lr0Item> {
+pub fn goto(items: &HashSet<Lr0Item>, symbol: &Symbol, grammar: &GrammarSpec) -> HashSet<Lr0Item> {
     let mut advanced_items = HashSet::new();
 
     for item in items {
         let rule = &grammar.rules[item.rule_id];
 
         if let Some(next_symbol) = rule.rhs.get(item.dot_position) {
-
             if next_symbol == symbol {
-                advanced_items.insert(Lr0Item { 
-                    rule_id: item.rule_id, 
-                    dot_position: item.dot_position + 1, 
+                advanced_items.insert(Lr0Item {
+                    rule_id: item.rule_id,
+                    dot_position: item.dot_position + 1,
                 });
             }
         }
-
-        
     }
 
     closure(&advanced_items, grammar)
 }
 
-
-pub fn build_lr_automaton (grammar: &GrammarSpec) -> LrAutomaton {
+pub fn build_lr_automaton(grammar: &GrammarSpec) -> LrAutomaton {
     let mut states: Vec<State> = Vec::new();
     let mut worklist: Vec<usize> = Vec::new();
 
     let mut initial_item_set = HashSet::new();
-    initial_item_set.insert(
-        Lr0Item {
-            rule_id: 0,
-            dot_position: 0,
-        }
-     );
+    initial_item_set.insert(Lr0Item {
+        rule_id: 0,
+        dot_position: 0,
+    });
 
-     let state_0_items = closure(&initial_item_set, grammar);
-     states.push(State {
+    let state_0_items = closure(&initial_item_set, grammar);
+    states.push(State {
         id: 0,
         items: state_0_items,
         transitions: HashMap::new(),
-     });
+    });
 
-     worklist.push(0);
+    worklist.push(0);
 
-     while let Some(current_id) = worklist.pop() {
+    while let Some(current_id) = worklist.pop() {
         let mut transition_symbols = HashSet::new();
 
         let current_items = states[current_id].items.clone();
@@ -118,7 +102,7 @@ pub fn build_lr_automaton (grammar: &GrammarSpec) -> LrAutomaton {
                 transition_symbols.insert(symbol.clone());
             }
         }
-        
+
         for symbol in transition_symbols {
             let next_item_set = goto(&current_items, &symbol, grammar);
 
@@ -139,7 +123,7 @@ pub fn build_lr_automaton (grammar: &GrammarSpec) -> LrAutomaton {
                 Some(id) => id,
                 None => {
                     let new_id = states.len();
-                    states.push(State{
+                    states.push(State {
                         id: new_id,
                         items: next_item_set,
                         transitions: HashMap::new(),
@@ -149,12 +133,11 @@ pub fn build_lr_automaton (grammar: &GrammarSpec) -> LrAutomaton {
                 }
             };
 
-            states[current_id].transitions.insert(symbol, final_target_id);
+            states[current_id]
+                .transitions
+                .insert(symbol, final_target_id);
         }
-     }
+    }
 
-
-
-     LrAutomaton {states}
+    LrAutomaton { states }
 }
-

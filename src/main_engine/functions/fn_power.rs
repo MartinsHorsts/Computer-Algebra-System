@@ -2,10 +2,10 @@ use crate::big_num::types::BigInt;
 use crate::parser::driver::Expr;
 
 pub fn eval_pow(args: &[Expr]) -> Expr {
-    match (&args[0],&args[1]) {
-            (Expr::Number(base), Expr::Number(exp)) => {
+    match (&args[0], &args[1]) {
+        (Expr::Number(base), Expr::Number(exp)) => {
             if exp.data.arms[0] as u32 == 0 {
-                return Expr::Number(BigInt::one())
+                return Expr::Number(BigInt::one());
             }
             let mut exp = exp.data.arms[0] as u32;
             let mut base = base.clone();
@@ -13,7 +13,7 @@ pub fn eval_pow(args: &[Expr]) -> Expr {
 
             while exp > 0 {
                 if exp & 1 == 1 {
-                     result = &result * &base;
+                    result = &result * &base;
                 }
 
                 exp >>= 1;
@@ -23,7 +23,7 @@ pub fn eval_pow(args: &[Expr]) -> Expr {
                 }
             }
             Expr::Number(result)
-            },
-            (_,_) => {Expr::Function("pow".to_string(), args.to_vec())}
         }
+        (_, _) => Expr::Function("pow".to_string(), args.to_vec()),
+    }
 }

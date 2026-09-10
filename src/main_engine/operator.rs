@@ -1,4 +1,8 @@
-use crate::{big_num::types::{BigInt, Sign}, main_engine::functions::default_registry, parser::driver::Expr};
+use crate::{
+    big_num::types::{BigInt, Sign},
+    main_engine::functions::default_registry,
+    parser::driver::Expr,
+};
 
 pub enum Operator {
     Add,
@@ -16,38 +20,31 @@ impl Operator {
             "MULT" => Operator::Mul,
             "DIV" => Operator::Div,
             "EXP" => Operator::Exp,
-            _ => panic!("Unknown operator '{}' ", str)
+            _ => panic!("Unknown operator '{}' ", str),
         }
     }
 
     pub fn apply(&self, a: BigInt, b: BigInt) -> Option<BigInt> {
         match self {
-            Operator::Add => Some(a+b),
-            Operator::Sub => Some(a-b),
-            Operator::Mul => Some(a*b),
+            Operator::Add => Some(a + b),
+            Operator::Sub => Some(a - b),
+            Operator::Mul => Some(a * b),
             Operator::Div => {
                 if b.sign != Sign::Zero {
                     let (ans, rem) = a / b;
                     if rem.sign == Sign::Zero {
-                        return Some(ans)
+                        return Some(ans);
                     }
                 }
                 None
-            }, //(b != 0 && a % b == 0 ).then(|| a/b),
-            Operator::Exp => {
-                match default_registry().get("pow") {
-                    None => {
-                        None
-                    }
-                    Some(f) => {
-                        match f.eval(&vec![Expr::Number(a),Expr::Number(b)]) {
-                            Expr::Number(a) => Some(a),
-                            _ => None
-                        }
-                    }
-                }
+            } //(b != 0 && a % b == 0 ).then(|| a/b),
+            Operator::Exp => match default_registry().get("pow") {
+                None => None,
+                Some(f) => match f.eval(&vec![Expr::Number(a), Expr::Number(b)]) {
+                    Expr::Number(a) => Some(a),
+                    _ => None,
+                },
             },
         }
     }
- 
 }

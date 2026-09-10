@@ -1,27 +1,26 @@
-pub mod types;
-mod loader;
 mod analysis;
+pub mod driver;
+mod loader;
 mod lr_graph;
 mod table;
-pub mod driver;
+pub mod types;
 
 use std::collections::BTreeSet;
 
-pub use analysis::{compute_first_sets, compute_follow_sets};
-pub use lr_graph::{build_lr_automaton};
-pub use table::{Action, build_parsing_table, ParsingTable};
-pub use loader::parse_grammar_lines;
 use crate::parser::types::GrammarSpec;
+pub use analysis::{compute_first_sets, compute_follow_sets};
+pub use loader::parse_grammar_lines;
+pub use lr_graph::build_lr_automaton;
+pub use table::{Action, ParsingTable, build_parsing_table};
 
 /// Single function to create ParsingTable from a GrammarSpec
-pub fn build_table_from_grammar (grammar: &GrammarSpec) -> ParsingTable {
+pub fn build_table_from_grammar(grammar: &GrammarSpec) -> ParsingTable {
     let automaton = build_lr_automaton(&grammar);
     let first_sets = compute_first_sets(&grammar);
     let follow_sets = compute_follow_sets(&grammar, &first_sets);
 
     build_parsing_table(&grammar, &automaton, &follow_sets)
 }
-
 
 /// Debug function to print formatted parsing table to console
 pub fn print_parsing_table(table: &ParsingTable) {
@@ -58,8 +57,8 @@ pub fn print_parsing_table(table: &ParsingTable) {
             for (terminal, action) in &state_actions {
                 let action_str = match action {
                     Action::Shift(next_state) => format!("Shift to State {}", next_state),
-                    Action::Reduce(rule_id)   => format!("Reduce by Rule ID {}", rule_id),
-                    Action::Accept            => "ACCEPT EXPRESSION".to_string(),
+                    Action::Reduce(rule_id) => format!("Reduce by Rule ID {}", rule_id),
+                    Action::Accept => "ACCEPT EXPRESSION".to_string(),
                 };
                 println!("      • Lookahead '{:<10}' ──► {}", terminal, action_str);
             }
@@ -76,10 +75,15 @@ pub fn print_parsing_table(table: &ParsingTable) {
         state_gotos.sort_by_key(|g| g.0);
 
         if !state_gotos.is_empty() {
-            if !state_actions.is_empty() { println!(); } // Spacer line
+            if !state_actions.is_empty() {
+                println!();
+            } // Spacer line
             println!("    [GOTO / Non-Terminals]");
             for (non_terminal, target_state) in &state_gotos {
-                println!("      • Variable  '{:<10}' ──► Go to State {}", non_terminal, target_state);
+                println!(
+                    "      • Variable  '{:<10}' ──► Go to State {}",
+                    non_terminal, target_state
+                );
             }
         }
     }

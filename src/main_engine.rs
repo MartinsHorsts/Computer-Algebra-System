@@ -1,4 +1,4 @@
-pub mod simplify;
-mod operator;
-mod traverse;
 pub mod functions;
+mod operator;
+pub mod simplify;
+mod traverse;

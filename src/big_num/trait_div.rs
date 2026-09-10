@@ -1,16 +1,13 @@
 use crate::big_num::types::{BigInt, BigUInt, Sign};
-use std::{ops::Div as Div, u64};
-
+use std::{ops::Div, u64};
 
 // Improved Division by invariant Integers - Niels Moller and Torbjorn Granlund
 // https://gmplib.org/~tege/division-paper.pdf
 
-
 impl BigUInt {
-
     fn div_magnitudes(self, divisor: BigUInt) -> (BigUInt, BigUInt) {
         if self < divisor {
-            return (BigUInt{arms: vec![0u64]}, self)
+            return (BigUInt { arms: vec![0u64] }, self);
         }
 
         let divisor_length = divisor.arms.len();
@@ -27,11 +24,19 @@ impl BigUInt {
                 q[j] = qj;
                 r = rj;
             }
-            return (BigUInt { arms: q}.normalise(), BigUInt{arms: vec![r >> shift]})
-        }
-        else {
+            return (
+                BigUInt { arms: q }.normalise(),
+                BigUInt {
+                    arms: vec![r >> shift],
+                },
+            );
+        } else {
             let shift = divisor.arms[divisor_length - 1].leading_zeros();
-            let mut d = if shift == 0 {divisor} else {divisor << shift};
+            let mut d = if shift == 0 {
+                divisor
+            } else {
+                divisor << shift
+            };
             d.arms.truncate(divisor_length);
             let original_len = self.arms.len();
             let mut u = self << shift;
@@ -68,7 +73,7 @@ impl BigUInt {
                 }
 
                 let (diff, borrow) = u.arms[j + divisor_length].overflowing_sub(carry);
-                u.arms[j+divisor_length] = diff;
+                u.arms[j + divisor_length] = diff;
 
                 if borrow {
                     qhat -= 1;
@@ -79,21 +84,18 @@ impl BigUInt {
                         u.arms[j + i] = s2;
                         c = (c1 as u64) + (c2 as u64);
                     }
-                    u.arms[j+divisor_length] = u.arms[j+divisor_length].wrapping_add(c);
+                    u.arms[j + divisor_length] = u.arms[j + divisor_length].wrapping_add(c);
                 }
                 q[j] = qhat;
             }
 
-
             let rem_arms = u.arms[..divisor_length].to_vec();
-            let rem = BigUInt{arms: rem_arms} >> shift;
+            let rem = BigUInt { arms: rem_arms } >> shift;
 
             (BigUInt { arms: q }.normalise(), rem.normalise())
-        } 
+        }
     }
 }
-
-
 
 impl Div<BigInt> for BigInt {
     type Output = (BigInt, BigInt);
@@ -101,61 +103,81 @@ impl Div<BigInt> for BigInt {
     fn div(self, rhs: Self) -> Self::Output {
         match (self.sign, rhs.sign) {
             (Sign::Positive, Sign::Positive) | (Sign::Negative, Sign::Negative) => {
-                let  (ans, mut rem) = self.data.div_magnitudes(rhs.data);
-                (BigInt {
-                    sign: Sign::Positive,
-                    data: ans
-                },
-                BigInt {
-                    sign: if rem.is_zero() {Sign::Zero} else {Sign::Positive},
-                    data: if rem.is_zero() {BigUInt{arms:vec![0u64]}} else {rem}
-                }
+                let (ans, mut rem) = self.data.div_magnitudes(rhs.data);
+                (
+                    BigInt {
+                        sign: Sign::Positive,
+                        data: ans,
+                    },
+                    BigInt {
+                        sign: if rem.is_zero() {
+                            Sign::Zero
+                        } else {
+                            Sign::Positive
+                        },
+                        data: if rem.is_zero() {
+                            BigUInt { arms: vec![0u64] }
+                        } else {
+                            rem
+                        },
+                    },
                 )
             }
             (Sign::Positive, Sign::Negative) | (Sign::Negative, Sign::Positive) => {
                 let (ans, mut rem) = self.data.div_magnitudes(rhs.data);
-                (BigInt {
-                    sign: Sign::Negative,
-                    data: ans
-                },
-                BigInt {
-                    sign: if rem.is_zero() {Sign::Zero} else {Sign::Positive},
-                    data: if rem.is_zero() {BigUInt{arms:vec![0u64]}} else {rem}
-                }
+                (
+                    BigInt {
+                        sign: Sign::Negative,
+                        data: ans,
+                    },
+                    BigInt {
+                        sign: if rem.is_zero() {
+                            Sign::Zero
+                        } else {
+                            Sign::Positive
+                        },
+                        data: if rem.is_zero() {
+                            BigUInt { arms: vec![0u64] }
+                        } else {
+                            rem
+                        },
+                    },
                 )
             }
-            (Sign::Zero, Sign::Positive) | (Sign::Zero, Sign::Negative) => {
-                (BigInt {
+            (Sign::Zero, Sign::Positive) | (Sign::Zero, Sign::Negative) => (
+                BigInt {
                     sign: Sign::Zero,
-                    data: BigUInt{arms:vec![0u64]}
+                    data: BigUInt { arms: vec![0u64] },
                 },
                 BigInt {
                     sign: Sign::Zero,
-                    data: BigUInt{arms:vec![0u64]}
-                }
-                )
-            }  
-            (Sign::Zero, Sign::Zero) => {todo!();} // Throw error (Indeterminate form '0/0')
-            (_, Sign::Zero) => {todo!();} // Throw error (Attempted div by 0)
+                    data: BigUInt { arms: vec![0u64] },
+                },
+            ),
+            (Sign::Zero, Sign::Zero) => {
+                todo!();
+            } // Throw error (Indeterminate form '0/0')
+            (_, Sign::Zero) => {
+                todo!();
+            } // Throw error (Attempted div by 0)
         }
     }
 }
 
 impl Div<u64> for BigInt {
     type Output = BigInt;
-    
+
     fn div(self, rhs: u64) -> Self::Output {
         todo!()
     }
 }
 
-
-fn reciprocal_2by1 (d: u64) -> u64 {
+fn reciprocal_2by1(d: u64) -> u64 {
     debug_assert!(d >= 1 << 63);
     ((u128::MAX / d as u128) - (1u128 << 64)) as u64
 }
 
-fn div_2by1 (u1: u64, u0: u64, d: u64, v: u64) -> (u64, u64) {
+fn div_2by1(u1: u64, u0: u64, d: u64, v: u64) -> (u64, u64) {
     let vu1 = v as u128 * u1 as u128;
     let mut q1 = (vu1 >> 64) as u64;
     let q0_low = vu1 as u64;
@@ -169,7 +191,7 @@ fn div_2by1 (u1: u64, u0: u64, d: u64, v: u64) -> (u64, u64) {
     if r > q0 {
         q1 = q1.wrapping_sub(1);
         r = r.wrapping_add(d);
-    } 
+    }
 
     if r >= d {
         q1 = q1.wrapping_add(1);
@@ -179,14 +201,14 @@ fn div_2by1 (u1: u64, u0: u64, d: u64, v: u64) -> (u64, u64) {
     (q1, r)
 }
 
-fn reciprocal_3by2 (d1: u64, d0: u64) -> u64 {
+fn reciprocal_3by2(d1: u64, d0: u64) -> u64 {
     let mut v = reciprocal_2by1(d1);
     let mut p = d1.wrapping_mul(v);
 
     p = p.wrapping_add(d0);
     if p < d0 {
         v -= 1;
-        let mask = if p >= d1 { u64::MAX } else {0};
+        let mask = if p >= d1 { u64::MAX } else { 0 };
         p = p.wrapping_sub(d1);
         v = v.wrapping_add(mask);
         p = p.wrapping_sub(mask & d1);
@@ -199,7 +221,7 @@ fn reciprocal_3by2 (d1: u64, d0: u64) -> u64 {
     p = p.wrapping_add(t1);
     if p < t1 {
         v -= 1;
-        if p >= d1 && (p > d1 || t0 >= d0 ) {
+        if p >= d1 && (p > d1 || t0 >= d0) {
             v -= 1;
         }
     }
@@ -207,7 +229,7 @@ fn reciprocal_3by2 (d1: u64, d0: u64) -> u64 {
     v
 }
 
-fn div3by2 (u2: u64, u1: u64, u0: u64, d1: u64, d0: u64, v: u64) -> (u64, u64, u64) {
+fn div3by2(u2: u64, u1: u64, u0: u64, d1: u64, d0: u64, v: u64) -> (u64, u64, u64) {
     let d = ((d1 as u128) << 64) | d0 as u128;
 
     let vu2 = v as u128 * u2 as u128;
@@ -233,7 +255,6 @@ fn div3by2 (u2: u64, u1: u64, u0: u64, d1: u64, d0: u64, v: u64) -> (u64, u64, u
         q1 = q1.wrapping_add(1);
         r = r.wrapping_sub(d);
     }
-    
+
     (q1, (r >> 64) as u64, r as u64)
 }
-

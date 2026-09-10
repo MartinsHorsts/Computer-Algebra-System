@@ -2,7 +2,7 @@
 pub enum Sign {
     Positive = 3,
     Negative = 1,
-    Zero = 2
+    Zero = 2,
 }
 
 #[derive(Debug, Clone)]
@@ -13,7 +13,7 @@ pub struct BigUInt {
 #[derive(Debug, Clone)]
 pub struct BigInt {
     pub sign: Sign,
-    pub data: BigUInt
+    pub data: BigUInt,
 }
 
 enum ParseError {
@@ -23,9 +23,15 @@ enum ParseError {
 
 impl BigInt {
     pub fn one() -> BigInt {
-        BigInt {sign: Sign::Positive, data: BigUInt { arms: vec![1] }}
+        BigInt {
+            sign: Sign::Positive,
+            data: BigUInt { arms: vec![1] },
+        }
     }
     pub fn zero() -> BigInt {
-        BigInt {sign: Sign::Zero, data: BigUInt { arms: vec![0] }}
+        BigInt {
+            sign: Sign::Zero,
+            data: BigUInt { arms: vec![0] },
+        }
     }
 }

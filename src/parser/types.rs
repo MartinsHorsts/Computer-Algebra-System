@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-#[derive(Debug,Clone,PartialEq,Eq,Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Symbol {
     Terminal(String),
     NonTerminal(String),
@@ -8,7 +8,7 @@ pub enum Symbol {
 
 #[derive(Debug, Clone)]
 pub enum Shapes {
-    Binary, 
+    Binary,
     Passthrough,
     Parenthesized,
     Leaf,
@@ -18,7 +18,7 @@ pub enum Shapes {
     Equation,
 }
 
-#[derive(Debug,Clone)]
+#[derive(Debug, Clone)]
 pub struct ProductionRule {
     pub id: usize,
     pub lhs: String,

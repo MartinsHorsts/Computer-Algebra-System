@@ -1,17 +1,28 @@
-use crate::{big_num::types::*, main_engine::{functions::Registry, operator::Operator}, parser::driver::Expr};
+use crate::{
+    big_num::types::*,
+    main_engine::{functions::Registry, operator::Operator},
+    parser::driver::Expr,
+};
 
 #[derive(Debug)]
 pub enum EngineError {
-    BadArity { name: String, expected: String, got: usize },
+    BadArity {
+        name: String,
+        expected: String,
+        got: usize,
+    },
 }
 
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
     expr.try_for_each_child(|child| -> Result<(), EngineError> {
-        *child = simplify(std::mem::replace(child, Expr::Number(BigInt::one())), registry)?;
+        *child = simplify(
+            std::mem::replace(child, Expr::Number(BigInt::one())),
+            registry,
+        )?;
         Ok(())
     })?;
-    
-    if let Expr::Function(name,args ) = &expr {
+
+    if let Expr::Function(name, args) = &expr {
         if let Some(f) = registry.get(name) {
             if !f.arity().accepts(args.len()) {
                 return Err(EngineError::BadArity {
@@ -24,17 +35,16 @@ pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError
         }
     }
 
-
     Ok(fold(expr))
 }
 
 fn fold(expr: Expr) -> Expr {
-    if let Expr::BinaryOp(op_str,lhs ,rhs ) = &expr {
+    if let Expr::BinaryOp(op_str, lhs, rhs) = &expr {
         if let (Expr::Number(a), Expr::Number(b)) = (lhs.as_ref(), rhs.as_ref()) {
             if let Some(result) = Operator::from_str(op_str).apply(a.clone(), b.clone()) {
-                return Expr::Number(result)
+                return Expr::Number(result);
             }
-        }   
+        }
     }
 
     expr

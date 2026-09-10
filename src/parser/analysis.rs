@@ -5,7 +5,8 @@ use crate::parser::types::{GrammarSpec, Symbol};
 pub fn compute_first_sets(grammar: &GrammarSpec) -> HashMap<String, HashSet<String>> {
     let mut first_sets: HashMap<String, HashSet<String>> = HashMap::new();
 
-    for non_terminal in &grammar.non_terminals { // Create HashMap entries for all non terminals
+    for non_terminal in &grammar.non_terminals {
+        // Create HashMap entries for all non terminals
         first_sets.insert(non_terminal.clone(), HashSet::new());
     }
 
@@ -18,7 +19,7 @@ pub fn compute_first_sets(grammar: &GrammarSpec) -> HashMap<String, HashSet<Stri
                 let mut to_add = HashSet::new();
 
                 match first_symbol {
-                    Symbol::Terminal(terminal) =>  {
+                    Symbol::Terminal(terminal) => {
                         to_add.insert(terminal.clone());
                     }
                     Symbol::NonTerminal(non_terminal) => {
@@ -45,10 +46,9 @@ pub fn compute_first_sets(grammar: &GrammarSpec) -> HashMap<String, HashSet<Stri
 }
 
 pub fn compute_follow_sets(
-    grammar: &GrammarSpec, 
-    first_sets: &HashMap<String, HashSet<String>> 
-    ) -> HashMap<String, HashSet<String>> {
-    
+    grammar: &GrammarSpec,
+    first_sets: &HashMap<String, HashSet<String>>,
+) -> HashMap<String, HashSet<String>> {
     let mut follow_sets: HashMap<String, HashSet<String>> = HashMap::new();
 
     for non_terminal in &grammar.non_terminals {
@@ -58,7 +58,7 @@ pub fn compute_follow_sets(
     if let Some(start_set) = follow_sets.get_mut(&grammar.start_symbol) {
         start_set.insert("EOF".to_string());
     }
-    
+
     let mut changed = true;
     while changed {
         changed = false;
@@ -69,9 +69,9 @@ pub fn compute_follow_sets(
                     let mut to_add = HashSet::new();
                     let mut is_at_end = true;
 
-                    if i+1 < rule.rhs.len() {
+                    if i + 1 < rule.rhs.len() {
                         is_at_end = false;
-                        match &rule.rhs[i+1] {
+                        match &rule.rhs[i + 1] {
                             Symbol::Terminal(terminal) => {
                                 to_add.insert(terminal.clone());
                             }

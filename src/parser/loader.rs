@@ -3,35 +3,45 @@ use std::collections::HashSet;
 use crate::parser::types::{GrammarSpec, ProductionRule, Shapes, Symbol};
 
 /// Load and parse grammar file and convert into GrammarSpec
-pub fn parse_grammar_lines () -> GrammarSpec {
+pub fn parse_grammar_lines() -> GrammarSpec {
     let file_content = include_str!("../../math.grammar"); // Ensure grammar file is included during compile time and program can be run from a different directory
     let mut terminals = HashSet::new();
     let mut non_terminals = HashSet::new();
     let mut rules = Vec::new();
     let mut rule_id_counter = 0;
 
-    for (line_num, raw_line) in file_content.lines().enumerate() { // Iterate over all lines in the file
+    for (line_num, raw_line) in file_content.lines().enumerate() {
+        // Iterate over all lines in the file
         let line = raw_line.trim(); // Remove leading and trailing whitespace characters
-        
+
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
 
-        if let Some(tokens_part) = line.strip_prefix("%tokens") { // Get tokens from start of .grammar
+        if let Some(tokens_part) = line.strip_prefix("%tokens") {
+            // Get tokens from start of .grammar
             for token in tokens_part.split_whitespace() {
                 terminals.insert(token.to_string());
             }
             continue;
         }
 
-        let (lhs_raw, rhs_raw) = line.split_once("->").unwrap_or_else(|| { // Split on '->'
-            panic!("Grammar error on line {}: Expected '->' separator but none found ", line_num)
+        let (lhs_raw, rhs_raw) = line.split_once("->").unwrap_or_else(|| {
+            // Split on '->'
+            panic!(
+                "Grammar error on line {}: Expected '->' separator but none found ",
+                line_num
+            )
         });
 
         let lhs = lhs_raw.trim().to_string(); // Remove whitespaces and convert to string
 
-        if lhs.is_empty() { // Check Left Hand Side
-            panic!("Grammar error on line {}: Left-Hand side cannot be empty", line_num)
+        if lhs.is_empty() {
+            // Check Left Hand Side
+            panic!(
+                "Grammar error on line {}: Left-Hand side cannot be empty",
+                line_num
+            )
         }
 
         non_terminals.insert(lhs.clone()); // Add left hand side symbol to non-terminals
@@ -42,68 +52,75 @@ pub fn parse_grammar_lines () -> GrammarSpec {
             for symbol_str in alternate.split_whitespace() {
                 if symbol_str.contains("*") {
                     let symbol = symbol_str.trim_matches('*');
-                    println!("{}",symbol);
                     match symbol {
-                        "Binary" => {rule_shape = Shapes::Binary},
-                        "Leaf" => {rule_shape = Shapes::Leaf},
-                        "Passthrough" => {rule_shape = Shapes::Passthrough},
-                        "Parenthesized" => {rule_shape = Shapes::Parenthesized},
-                        "Function" => {rule_shape = Shapes::Function},
-                        "Unary" => {rule_shape = Shapes::Unary},
-                        "Implicit" => {rule_shape = Shapes::Implicit},
-                        "Equation" => {rule_shape = Shapes::Equation},
-                        _ => panic!("Unkown rule shape found!")
+                        // Match shape string to Shape Enum
+                        "Binary" => rule_shape = Shapes::Binary,
+                        "Leaf" => rule_shape = Shapes::Leaf,
+                        "Passthrough" => rule_shape = Shapes::Passthrough,
+                        "Parenthesized" => rule_shape = Shapes::Parenthesized,
+                        "Function" => rule_shape = Shapes::Function,
+                        "Unary" => rule_shape = Shapes::Unary,
+                        "Implicit" => rule_shape = Shapes::Implicit,
+                        "Equation" => rule_shape = Shapes::Equation,
+                        _ => panic!("Unkown rule shape found!"),
                     }
                 } else {
                     let symbol = if terminals.contains(symbol_str) {
-                    Symbol::Terminal(symbol_str.to_string())
-                } else {
+                        // Check if symbol_str is in the terminals HashSet
+                        Symbol::Terminal(symbol_str.to_string())
+                    } else {
                         non_terminals.insert(symbol_str.to_string());
                         Symbol::NonTerminal(symbol_str.to_string())
-                };
-                rhs_symbols.push(symbol);
+                    };
+                    rhs_symbols.push(symbol);
                 }
             }
 
             if rhs_symbols.is_empty() {
-                panic!("Grammar error on line {}: Empty rule alternate sequence detected", line_num)
+                panic!(
+                    "Grammar error on line {}: Empty rule alternate sequence detected",
+                    line_num
+                )
             }
 
-            rules.push(ProductionRule { 
-                id: rule_id_counter, 
+            rules.push(ProductionRule {
+                id: rule_id_counter,
                 lhs: lhs.clone(),
                 rhs: rhs_symbols,
                 rule_shape: rule_shape,
             });
             rule_id_counter += 1;
-
         }
-
     }
 
     let start_symbol = rules.first().unwrap().lhs.clone();
 
-    for rule in &mut rules { rule.id += 1 }
+    for rule in &mut rules {
+        rule.id += 1
+    }
 
     let augmneted_start = format!("{}'", start_symbol);
-    rules.insert(0, ProductionRule { 
-        id: 0, 
-        lhs: augmneted_start.clone(), 
-        rhs: vec![Symbol::NonTerminal(start_symbol.clone())], 
-        rule_shape: Shapes::Passthrough 
-    });
+    rules.insert(
+        0,
+        ProductionRule {
+            id: 0,
+            lhs: augmneted_start.clone(),
+            rhs: vec![Symbol::NonTerminal(start_symbol.clone())],
+            rule_shape: Shapes::Passthrough,
+        },
+    );
 
     non_terminals.insert(augmneted_start.clone());
 
-    GrammarSpec { 
-        rules, 
-        terminals, 
-        non_terminals, 
+    GrammarSpec {
+        rules,
+        terminals,
+        non_terminals,
         start_symbol,
     }
 }
 
-/* 
+/*
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,7 +189,7 @@ mod tests {
         let spec = parse_grammar_lines(grammar_text);
 
         // A and B were never explicitly declared anywhere as non-terminals,
-        // but because they appear on the RHS and aren't in %tokens, 
+        // but because they appear on the RHS and aren't in %tokens,
         // our code must discover and register them automatically.
         assert!(spec.non_terminals.contains("S"));
         assert!(spec.non_terminals.contains("A"));

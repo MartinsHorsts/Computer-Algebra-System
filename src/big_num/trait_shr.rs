@@ -1,13 +1,12 @@
 use crate::big_num::types::{BigInt, BigUInt};
 use std::ops::Shr as shr;
 
-
 impl shr<u32> for BigInt {
     type Output = BigInt;
 
     fn shr(self, rhs: u32) -> Self::Output {
         if rhs == 0 {
-            return self
+            return self;
         }
 
         let length = self.data.arms.len();
@@ -19,7 +18,10 @@ impl shr<u32> for BigInt {
             carry = self.data.arms[i] << (64 - rhs);
         }
 
-        return BigInt {sign: self.sign.clone(), data: BigUInt { arms: output }.normalise()}
+        return BigInt {
+            sign: self.sign.clone(),
+            data: BigUInt { arms: output }.normalise(),
+        };
     }
 }
 
@@ -28,7 +30,7 @@ impl shr<u32> for BigUInt {
 
     fn shr(self, rhs: u32) -> Self::Output {
         if rhs == 0 {
-            return self
+            return self;
         }
 
         let length = self.arms.len();
@@ -40,6 +42,6 @@ impl shr<u32> for BigUInt {
             carry = self.arms[i] << (64 - rhs);
         }
 
-        return BigUInt {arms: output}.normalise()
+        return BigUInt { arms: output }.normalise();
     }
 }
