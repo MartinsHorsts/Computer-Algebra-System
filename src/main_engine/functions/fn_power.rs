@@ -1,11 +1,16 @@
+use crate::big_num::base_converter::denary_to_big_int;
 use crate::big_num::types::BigInt;
+use crate::main_engine::simplify::EngineError;
 use crate::parser::driver::Expr;
 
-pub fn eval_pow(args: &[Expr]) -> Expr {
+pub fn eval_pow(args: &[Expr]) -> Result<Expr,EngineError> {
     match (&args[0], &args[1]) {
         (Expr::Number(base), Expr::Number(exp)) => {
-            if exp.data.arms[0] as u32 == 0 {
-                return Expr::Number(BigInt::one());
+            if exp > &denary_to_big_int(u16::MAX.to_string()) {
+                return Err(EngineError::ExcessiveInput { expr: args[1].to_string(), function: "Exponentiation".to_string(), limit: u32::MAX.to_string() })
+            }
+            if exp.data.arms[0] as u16 == 0 {
+                return Ok(Expr::Number(BigInt::one()));
             }
             let mut exp = exp.data.arms[0] as u32;
             let mut base = base.clone();
@@ -22,8 +27,8 @@ pub fn eval_pow(args: &[Expr]) -> Expr {
                     base = &base * &base;
                 }
             }
-            Expr::Number(result)
+            Ok(Expr::Number(result))
         }
-        (_, _) => Expr::Function("pow".to_string(), args.to_vec()),
+        (_, _) => Ok(Expr::Function("pow".to_string(), args.to_vec())),
     }
 }

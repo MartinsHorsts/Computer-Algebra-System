@@ -1,4 +1,4 @@
-use crate::parser::driver::Expr;
+use crate::{main_engine::simplify::EngineError, parser::driver::Expr};
 pub mod fn_power;
 
 #[derive(Default)]
@@ -54,7 +54,7 @@ impl Arity {
 pub trait MathFunction {
     fn name(&self) -> &str;
     fn arity(&self) -> Arity;
-    fn eval(&self, args: &[Expr]) -> Expr;
+    fn eval(&self, args: &[Expr]) -> Result<Expr, EngineError>;
     fn derivative(&self, args: &[Expr], wrt: &str) -> Expr {
         let _ = wrt;
         Expr::Function(self.name().to_string(), args.to_vec())
@@ -65,13 +65,13 @@ pub trait MathFunction {
 pub struct SimpleFunction {
     pub name: &'static str,
     pub arity: Arity,
-    pub eval: fn(&[Expr]) -> Expr,
+    pub eval: fn(&[Expr]) -> Result<Expr, EngineError>,
 }
 
 pub fn make_function(
     name: &'static str,
     arity: Arity,
-    eval: fn(&[Expr]) -> Expr,
+    eval: fn(&[Expr]) -> Result<Expr, EngineError>,
 ) -> SimpleFunction {
     SimpleFunction { name, arity, eval }
 }
@@ -83,7 +83,7 @@ impl MathFunction for SimpleFunction {
     fn arity(&self) -> Arity {
         self.arity
     }
-    fn eval(&self, args: &[Expr]) -> Expr {
+    fn eval(&self, args: &[Expr]) -> Result<Expr, EngineError> {
         (self.eval)(args)
     }
     // derivative inherits the trait default

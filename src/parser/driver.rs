@@ -172,11 +172,11 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
                 )
             }
 
-            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
             children.pop().unwrap();
 
-            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
             let operator_symbol = &rule.rhs[1];
             if let Symbol::Terminal(operator_name) = operator_symbol {
@@ -244,9 +244,9 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
                 )
             }
 
-            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-            children.pop().unwrap();
             let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            children.pop().unwrap();
+            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
             Expr::Equation(left_expr, right_expr)
         }
     }

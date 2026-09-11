@@ -77,5 +77,5 @@ fn view(state: &AppState) -> Element<'_, Message> {
         Err(e) => format!("Parse error: found {}, expected {}", e.found, e.expected),
     };
 
-    column![input_field, text(ast_text)].into()
+    column![input_field, text(ast_text).wrapping(text::Wrapping::Glyph)].into()
 }

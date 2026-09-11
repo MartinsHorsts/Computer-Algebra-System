@@ -11,6 +11,11 @@ pub enum EngineError {
         expected: String,
         got: usize,
     },
+    ExcessiveInput {
+        expr: String,
+        function: String,
+        limit: String,
+    }
 }
 
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
@@ -31,7 +36,11 @@ pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError
                     got: args.len(),
                 });
             }
-            return simplify(f.eval(args), registry);
+            match f.eval(args) {
+                Ok(expr) => {return simplify(expr, registry)}
+                Err(err) => {return Err(err)}
+            }
+            
         }
     }
 

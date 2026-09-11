@@ -1,5 +1,4 @@
 use crate::big_num::{
-    normalise,
     types::{BigInt, BigUInt},
 };
 

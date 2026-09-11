@@ -41,7 +41,7 @@ impl Operator {
             Operator::Exp => match default_registry().get("pow") {
                 None => None,
                 Some(f) => match f.eval(&vec![Expr::Number(a), Expr::Number(b)]) {
-                    Expr::Number(a) => Some(a),
+                    Ok(Expr::Number(a)) => Some(a),
                     _ => None,
                 },
             },
