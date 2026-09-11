@@ -55,6 +55,14 @@ fn fold(expr: Expr) -> Expr {
             }
         }
     }
+    if let Expr::UnaryOp(op_str, expr) = &expr {
+        if let Expr::Number(a) = expr.as_ref() {
+            match *expr.clone() {
+                Expr::Number(num) => {return Expr::Number(BigInt::zero() - num)}
+                _ => {panic!()}
+            }
+        }
+    }
 
     expr
 }
