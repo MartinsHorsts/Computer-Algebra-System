@@ -15,7 +15,7 @@ pub enum EngineError {
         expr: String,
         function: String,
         limit: String,
-    }
+    },
 }
 
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
@@ -37,10 +37,9 @@ pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError
                 });
             }
             match f.eval(args) {
-                Ok(expr) => {return simplify(expr, registry)}
-                Err(err) => {return Err(err)}
+                Ok(expr) => return simplify(expr, registry),
+                Err(err) => return Err(err),
             }
-            
         }
     }
 
@@ -57,9 +56,9 @@ fn fold(expr: Expr) -> Expr {
     }
     if let Expr::UnaryOp(op_str, expr) = &expr {
         if let Expr::Number(a) = expr.as_ref() {
-            return Expr::Number(BigInt::zero() - a.clone())
+            return Expr::Number(BigInt::zero() - a.clone());
         }
-    } 
+    }
 
     expr
 }

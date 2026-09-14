@@ -1,6 +1,4 @@
-use crate::big_num::{
-    types::{BigInt, BigUInt},
-};
+use crate::big_num::types::{BigInt, BigUInt};
 
 impl BigUInt {
     pub fn normalise(mut self) -> BigUInt {

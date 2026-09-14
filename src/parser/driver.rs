@@ -214,7 +214,6 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
             children.pop().unwrap();
             let operand_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
-
             let operator_symbol = &rule.rhs[0];
             if let Symbol::Terminal(operator_name) = operator_symbol {
                 Expr::UnaryOp(operator_name.clone(), operand_expr)

@@ -3,11 +3,15 @@ use crate::big_num::types::BigInt;
 use crate::main_engine::simplify::EngineError;
 use crate::parser::driver::Expr;
 
-pub fn eval_pow(args: &[Expr]) -> Result<Expr,EngineError> {
+pub fn eval_pow(args: &[Expr]) -> Result<Expr, EngineError> {
     match (&args[0], &args[1]) {
         (Expr::Number(base), Expr::Number(exp)) => {
             if exp > &denary_to_big_int(u16::MAX.to_string()) {
-                return Err(EngineError::ExcessiveInput { expr: args[1].to_string(), function: "Exponentiation".to_string(), limit: u32::MAX.to_string() })
+                return Err(EngineError::ExcessiveInput {
+                    expr: args[1].to_string(),
+                    function: "Exponentiation".to_string(),
+                    limit: u32::MAX.to_string(),
+                });
             }
             if exp.data.arms[0] as u16 == 0 {
                 return Ok(Expr::Number(BigInt::one()));
