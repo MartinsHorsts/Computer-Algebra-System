@@ -35,3 +35,13 @@ impl BigInt {
         }
     }
 }
+
+impl BigUInt {
+    pub fn one() -> BigUInt {
+        BigUInt { arms: vec![1] }
+    }
+
+    pub fn zero() -> BigUInt {
+        BigUInt { arms: vec![0] }
+    }
+}
