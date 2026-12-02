@@ -1,8 +1,8 @@
-use crate::big_num::types::{BigInt, Sign};
+use crate::big_num::types::{BigInt, BigUInt, Sign};
 const MAX_BASE10_DIGITS: usize = 19;
 
 /// Consumes a String input and returns to BigInt Type
-/// UNTESTED - Number is positive by default but negative numbers implemented
+/// Inputting negative numbers has been implemented but not tested yet.
 
 pub fn denary_to_big_int(str: String) -> BigInt {
     let mut big_int = BigInt::zero();
@@ -38,4 +38,47 @@ pub fn denary_to_big_int(str: String) -> BigInt {
     }
 
     big_int
+}
+
+impl BigInt {
+    pub fn cast_unsigned(input: u64) -> BigInt {
+        if input != 0 {
+            BigInt {
+                sign: Sign::Positive,
+                data: BigUInt { arms: vec![input] },
+            }
+        } else {
+            BigInt::zero()
+        }
+    }
+
+    pub fn cast_signed(input: i64) -> BigInt {
+        if input > 0 {
+            BigInt {
+                sign: Sign::Positive,
+                data: BigUInt {
+                    arms: vec![input as u64],
+                },
+            }
+        } else if input < 0 {
+            BigInt {
+                sign: Sign::Negative,
+                data: BigUInt {
+                    arms: vec![input as u64],
+                },
+            }
+        } else {
+            BigInt::zero()
+        }
+    }
+}
+
+impl BigUInt {
+    pub fn cast_unsigned(input: u64) -> BigUInt {
+        if input != 0 {
+            BigUInt { arms: vec![input] }
+        } else {
+            BigUInt::zero()
+        }
+    }
 }

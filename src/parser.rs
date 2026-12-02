@@ -23,7 +23,7 @@ pub fn build_table_from_grammar(grammar: &GrammarSpec) -> ParsingTable {
 }
 
 /// Debug function to print formatted parsing table to console
-pub fn print_parsing_table(table: &ParsingTable) {
+pub fn _print_parsing_table(table: &ParsingTable) {
     // 1. Gather all unique state IDs in the system to ensure sorted rendering
     let mut state_ids = BTreeSet::new();
     for (state_id, _) in table.action_table.keys() {

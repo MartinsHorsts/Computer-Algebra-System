@@ -1,4 +1,5 @@
-use crate::big_num::types::{BigInt, BigUInt, Sign};
+use crate::big_num::types::*;
+use crate::parser::driver::Number;
 use std::ops::{Mul, MulAssign};
 
 impl BigUInt {
@@ -190,6 +191,60 @@ impl MulAssign<&BigInt> for BigInt {
                 self.sign = Sign::Negative;
                 self.data = self.data.mul_magnitudes(&rhs.data);
                 self.data.normalise_self();
+            }
+        }
+    }
+}
+
+impl Mul for BigRational {
+    type Output = BigRational;
+
+    fn mul(self, rhs: Self) -> Self::Output {
+        let sign;
+        match (&self.sign, &rhs.sign) {
+            (Sign::Zero, _) | (_, Sign::Zero) => return BigRational::zero(),
+            (Sign::Positive, Sign::Positive) | (Sign::Negative, Sign::Negative) => {
+                sign = Sign::Positive;
+            }
+            (Sign::Positive, Sign::Negative) | (Sign::Negative, Sign::Positive) => {
+                sign = Sign::Negative;
+            }
+        }
+        BigRational {
+            sign,
+            numerator: self.numerator * rhs.numerator,
+            denominator: self.denominator * rhs.denominator,
+        }
+        .normalise()
+    }
+}
+
+impl Mul for Number {
+    type Output = Number;
+
+    fn mul(self, rhs: Self) -> Self::Output {
+        match (self, rhs) {
+            (Number::Int(num1), Number::Int(num2)) => return Number::Int(num1 * num2),
+            (Number::Int(int), Number::Rational(num2)) => {
+                let num1 = BigRational {
+                    sign: int.sign.clone(),
+                    numerator: int.clone(),
+                    denominator: BigInt::one(),
+                };
+
+                return Number::Rational((num1 * num2).normalise());
+            }
+            (Number::Rational(num1), Number::Int(int)) => {
+                let num2 = BigRational {
+                    sign: int.sign.clone(),
+                    numerator: int.clone(),
+                    denominator: BigInt::one(),
+                };
+
+                return Number::Rational((num1 * num2).normalise());
+            }
+            (Number::Rational(num1), Number::Rational(num2)) => {
+                return Number::Rational((num1 * num2).normalise());
             }
         }
     }

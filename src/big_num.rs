@@ -1,5 +1,7 @@
 pub mod base_converter;
+pub mod gcd;
 pub mod normalise;
+pub mod rational;
 mod tests;
 mod trait_add;
 mod trait_cmp;

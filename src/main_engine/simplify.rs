@@ -1,7 +1,7 @@
 use crate::{
     big_num::types::*,
     main_engine::{functions::Registry, operator::Operator},
-    parser::driver::Expr,
+    parser::driver::{Expr, Number},
 };
 
 #[derive(Debug)]
@@ -21,7 +21,7 @@ pub enum EngineError {
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
     expr.try_for_each_child(|child| -> Result<(), EngineError> {
         *child = simplify(
-            std::mem::replace(child, Expr::Number(BigInt::one())),
+            std::mem::replace(child, Expr::Number(Number::Int(BigInt::one()))),
             registry,
         )?;
         Ok(())
@@ -56,7 +56,7 @@ fn fold(expr: Expr) -> Expr {
     }
     if let Expr::UnaryOp(op_str, expr) = &expr {
         if let Expr::Number(a) = expr.as_ref() {
-            return Expr::Number(BigInt::zero() - a.clone());
+            return Expr::Number(Number::Int(BigInt::zero()) - a.clone());
         }
     }
 

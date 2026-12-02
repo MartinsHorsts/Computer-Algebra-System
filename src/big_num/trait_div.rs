@@ -1,5 +1,6 @@
-use crate::big_num::types::{BigInt, BigUInt, Sign};
-use std::{ops::Div, u64};
+use crate::big_num::types::*;
+use crate::parser::driver::Number;
+use std::ops::{Div, Rem};
 
 // Improved Division by invariant Integers - Niels Moller and Torbjorn Granlund
 // https://gmplib.org/~tege/division-paper.pdf
@@ -103,10 +104,10 @@ impl Div<BigInt> for BigInt {
     fn div(self, rhs: Self) -> Self::Output {
         match (self.sign, rhs.sign) {
             (Sign::Positive, Sign::Positive) | (Sign::Negative, Sign::Negative) => {
-                let (ans, mut rem) = self.data.div_magnitudes(rhs.data);
+                let (ans, rem) = self.data.div_magnitudes(rhs.data);
                 (
                     BigInt {
-                        sign: Sign::Positive,
+                        sign: if ans.is_zero() { Sign::Zero } else { self.sign },
                         data: ans,
                     },
                     BigInt {
@@ -124,10 +125,10 @@ impl Div<BigInt> for BigInt {
                 )
             }
             (Sign::Positive, Sign::Negative) | (Sign::Negative, Sign::Positive) => {
-                let (ans, mut rem) = self.data.div_magnitudes(rhs.data);
+                let (ans, rem) = self.data.div_magnitudes(rhs.data);
                 (
                     BigInt {
-                        sign: Sign::Negative,
+                        sign: if ans.is_zero() { Sign::Zero } else { self.sign },
                         data: ans,
                     },
                     BigInt {
@@ -161,14 +162,6 @@ impl Div<BigInt> for BigInt {
                 todo!();
             } // Throw error (Attempted div by 0)
         }
-    }
-}
-
-impl Div<u64> for BigInt {
-    type Output = BigInt;
-
-    fn div(self, rhs: u64) -> Self::Output {
-        todo!()
     }
 }
 
@@ -257,4 +250,158 @@ fn div3by2(u2: u64, u1: u64, u0: u64, d1: u64, d0: u64, v: u64) -> (u64, u64, u6
     }
 
     (q1, (r >> 64) as u64, r as u64)
+}
+
+impl Rem for BigInt {
+    type Output = BigInt;
+
+    fn rem(self, rhs: Self) -> Self::Output {
+        if rhs.sign == Sign::Zero {
+            panic!(
+                "Attempt divide by 0, Check for div by 0 should be done before calling divide function"
+            )
+        }
+
+        if self.sign == Sign::Zero {
+            return self;
+        }
+
+        let rem_mag = self.data.rem_magnitudes(rhs.data);
+
+        if rem_mag.is_zero() {
+            return BigInt::zero();
+        } else {
+            BigInt {
+                sign: self.sign.clone(),
+                data: rem_mag,
+            }
+        }
+    }
+}
+
+impl BigUInt {
+    fn rem_magnitudes(self, divisor: BigUInt) -> BigUInt {
+        if self < divisor {
+            return self;
+        }
+
+        let mut set_bits: u32 = 0;
+        let mut bit_pos: u32 = 0;
+        let mut limb_id: u32 = 0;
+
+        for (i, &limb) in divisor.arms.iter().enumerate() {
+            let ones = limb.count_ones();
+            set_bits += ones;
+            if ones > 0 {
+                limb_id = i as u32;
+                bit_pos = limb.trailing_zeros();
+            }
+        }
+
+        if set_bits == 1 {
+            let mut rem_arms: Vec<u64> = self.arms[0..=(limb_id as usize)].to_vec();
+            let mask = (1u64 << bit_pos) - 1;
+            rem_arms[limb_id as usize] &= mask;
+        }
+
+        if divisor.arms.len() == 1 {
+            let d = divisor.arms[0] as u128;
+            let mut rem = 0u128;
+
+            for &limb in self.arms.iter().rev() {
+                rem = ((rem << 64) | (limb as u128)) % d;
+            }
+
+            return BigUInt {
+                arms: vec![rem as u64],
+            }
+            .normalise();
+        }
+
+        return BigUInt::zero();
+    }
+}
+
+impl Div for BigRational {
+    type Output = BigRational;
+
+    fn div(self, rhs: Self) -> Self::Output {
+        if rhs.numerator == BigInt::zero() {
+            panic!(
+                "Attempt divide by 0, Check for div by 0 should be done before calling divide function"
+            )
+        }
+
+        let inverse_rhs = BigRational {
+            sign: rhs.sign,
+            numerator: rhs.denominator,
+            denominator: rhs.numerator,
+        };
+
+        return (self * inverse_rhs).normalise();
+    }
+}
+
+impl Div for Number {
+    type Output = Number;
+
+    fn div(self, rhs: Self) -> Self::Output {
+        match (self, rhs) {
+            (Number::Int(num1), Number::Int(num2)) => {
+                let sign;
+                match (num1.sign, num2.sign) {
+                    (Sign::Positive, Sign::Positive) | (Sign::Negative, Sign::Negative) => {
+                        sign = Sign::Positive;
+                    }
+                    (Sign::Negative, Sign::Positive) | (Sign::Positive, Sign::Negative) => {
+                        sign = Sign::Negative;
+                    }
+                    (Sign::Zero, Sign::Positive) | (Sign::Zero, Sign::Negative) => {
+                        return Number::Int(BigInt::zero());
+                    }
+                    (_, Sign::Zero) => {
+                        panic!(
+                            "Attempt divide by 0, Check for div by 0 should be done before calling divide function"
+                        )
+                    }
+                }
+
+                let (result, remainder) = num1.clone() / num2.clone();
+
+                if remainder == BigInt::zero() {
+                    return Number::Int(result);
+                } else {
+                    return Number::Rational(
+                        BigRational {
+                            sign,
+                            numerator: num1,
+                            denominator: num2,
+                        }
+                        .normalise(),
+                    );
+                }
+            }
+            (Number::Int(int), Number::Rational(num2)) => {
+                let num1 = BigRational {
+                    sign: int.sign.clone(),
+                    numerator: int.clone(),
+                    denominator: BigInt::one(),
+                };
+
+                return Number::Rational((num1 / num2).normalise());
+            }
+            (Number::Rational(num1), Number::Int(int)) => {
+                let num2 = BigRational {
+                    sign: int.sign.clone(),
+                    numerator: int.clone(),
+                    denominator: BigInt::one(),
+                };
+
+                return Number::Rational((num1 / num2).normalise());
+            }
+            (Number::Rational(num1), Number::Rational(num2)) => {
+                return Number::Rational((num1 / num2).normalise());
+            }
+        }
+    }
 }

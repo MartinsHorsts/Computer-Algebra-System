@@ -37,7 +37,7 @@ impl ShlAssign<u64> for BigUInt {
 /// Creates a new output number and does not change input data.
 fn shl(data: BigUInt, shift: u64) -> BigUInt {
     if shift == 0 {
-        return BigUInt::zero();
+        return data;
     } // Check if there is 0 shift
 
     // All variables are specified to be usize to allow for length assignment macro. Usize will compile to u64 for all target systems
@@ -71,7 +71,7 @@ fn shl(data: BigUInt, shift: u64) -> BigUInt {
             let top_index = data.arms.len() + limb_shift;
             output_arms[top_index] = carry; // Assign carry to highest arm if left over after loop
         }
-        output = BigUInt { arms: output_arms };
+        output = BigUInt { arms: output_arms }.normalise();
     }
 
     return output;

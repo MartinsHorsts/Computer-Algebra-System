@@ -16,9 +16,11 @@ pub struct BigInt {
     pub data: BigUInt,
 }
 
-enum ParseError {
-    InvalidDigit,
-    EmptyString,
+#[derive(Debug, Clone)]
+pub struct BigRational {
+    pub sign: crate::big_num::types::Sign,
+    pub numerator: crate::big_num::types::BigInt,
+    pub denominator: crate::big_num::types::BigInt,
 }
 
 impl BigInt {
@@ -43,5 +45,23 @@ impl BigUInt {
 
     pub fn zero() -> BigUInt {
         BigUInt { arms: vec![0] }
+    }
+}
+
+impl BigRational {
+    pub fn one() -> BigRational {
+        BigRational {
+            sign: Sign::Positive,
+            numerator: BigInt::one(),
+            denominator: BigInt::one(),
+        }
+    }
+
+    pub fn zero() -> BigRational {
+        BigRational {
+            sign: Sign::Zero,
+            numerator: BigInt::zero(),
+            denominator: BigInt::one(),
+        }
     }
 }

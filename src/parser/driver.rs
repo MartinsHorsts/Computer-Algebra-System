@@ -1,6 +1,7 @@
+use crate::Errors;
 use crate::tokeniser::TokenData;
 use crate::{
-    big_num::types::BigInt,
+    big_num::types::*,
     parser::{
         Action, ParsingTable,
         types::{GrammarSpec, ProductionRule, Shapes, Symbol},
@@ -8,9 +9,9 @@ use crate::{
     tokeniser::{Lexer, Token, TokenType},
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
-    Number(BigInt),
+    Number(Number),
     Variable(String),
     Function(String, Vec<Expr>),
     BinaryOp(String, Box<Expr>, Box<Expr>),
@@ -18,6 +19,13 @@ pub enum Expr {
     Equation(Box<Expr>, Box<Expr>),
 }
 
+#[derive(Debug, Clone)]
+pub enum Number {
+    Int(BigInt),
+    Rational(BigRational),
+}
+
+#[derive(Debug)]
 pub struct ParserError {
     pub found: String,
     pub expected: String,
@@ -30,14 +38,15 @@ enum StackValue {
 }
 
 /// Main parser function
+///
 /// Consumes Tokens and reference to GrammarSpec and ParsingTable
+///
 /// Returns Result of Abstract Syntax Tree (Expr) or ParserError
-
 pub fn parse_input(
     tokens: Lexer,
     grammar: &GrammarSpec,
     table: &ParsingTable,
-) -> Result<Expr, ParserError> {
+) -> Result<Expr, Errors> {
     let mut state_stack: Vec<usize> = vec![0];
     let mut value_stack: Vec<StackValue> = Vec::new();
 
@@ -46,10 +55,10 @@ pub fn parse_input(
         //
         Some(token) => token,
         None => {
-            return Err(ParserError {
+            return Err(Errors::ParserError(ParserError {
                 found: "End of Input".to_string(),
                 expected: "an expression".to_string(),
-            });
+            }));
         }
     };
 
@@ -69,12 +78,12 @@ pub fn parse_input(
 
         if action == None {
             // Return Parse Error if no action is found for the current state and terminal name
-            return Err(build_parse_error(
+            return Err(Errors::ParserError(build_parse_error(
                 current_state,
                 &current_lookahead,
                 &table,
                 &grammar,
-            ));
+            )));
         }
 
         match action.unwrap() {
@@ -98,10 +107,11 @@ pub fn parse_input(
 
                 let mut children = Vec::new();
 
-                for _i in (0..n).rev() {
+                for _ in (0..n).rev() {
                     children.push(value_stack.pop().unwrap());
                     state_stack.pop().unwrap();
                 }
+                children.reverse();
 
                 let new_expr = build_expr_from_rule(rule, children);
 
@@ -172,11 +182,11 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
                 )
             }
 
-            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
             children.pop().unwrap();
 
-            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
             let operator_symbol = &rule.rhs[1];
             if let Symbol::Terminal(operator_name) = operator_symbol {
@@ -211,8 +221,8 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
                 )
             }
 
-            children.pop().unwrap();
             let operand_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            children.pop().unwrap();
 
             let operator_symbol = &rule.rhs[0];
             if let Symbol::Terminal(operator_name) = operator_symbol {
@@ -243,9 +253,9 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
                 )
             }
 
-            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-            children.pop().unwrap();
             let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            children.pop().unwrap();
+            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
             Expr::Equation(left_expr, right_expr)
         }
     }
@@ -278,7 +288,7 @@ fn build_parse_error(
 fn stack_value_to_expr(value: StackValue) -> Expr {
     match value {
         StackValue::Node(expr) => expr,
-        StackValue::Term(TokenData::Number(num)) => Expr::Number(num),
+        StackValue::Term(TokenData::Number(num)) => Expr::Number(Number::Int(num)),
         StackValue::Term(TokenData::Variable(var)) => Expr::Variable(var),
         StackValue::Term(t) => panic!("Cannot convert {:?} directly into expr", t),
     }
@@ -311,6 +321,56 @@ impl std::fmt::Display for Expr {
             }
             Expr::Equation(lhs, rhs) => {
                 write!(f, "{} = {}", lhs.to_string(), rhs.to_string())
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for Number {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Number::Int(num) => return write!(f, "{}", num.to_string()),
+            Number::Rational(rational) => {
+                let sign_str = if rational.sign != crate::big_num::types::Sign::Negative {
+                    "".to_string()
+                } else {
+                    "-".to_string()
+                };
+                return write!(
+                    f,
+                    "{}{}/{}",
+                    sign_str,
+                    rational.numerator.to_string(),
+                    rational.denominator.to_string()
+                );
+            }
+        }
+    }
+}
+
+impl Number {
+    pub fn to_rational(&self) -> BigRational {
+        match self {
+            Number::Int(big_int) => {
+                return BigRational {
+                    sign: big_int.sign.clone(),
+                    numerator: big_int.clone(),
+                    denominator: BigInt::one(),
+                };
+            }
+            Number::Rational(big_rational) => {
+                return big_rational.clone();
+            }
+        }
+    }
+
+    pub fn negate(&self) -> Number {
+        match self {
+            Number::Int(big_int) => {
+                return Number::Int(big_int.negate());
+            }
+            Number::Rational(big_rational) => {
+                return Number::Rational(big_rational.negate());
             }
         }
     }

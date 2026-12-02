@@ -1,20 +1,26 @@
-use crate::big_num::types::{BigInt, BigUInt};
+use crate::big_num::types::*;
 use std::ops::{Shr, ShrAssign};
 
 impl Shr<u64> for BigInt {
     type Output = BigInt;
 
     fn shr(self, rhs: u64) -> Self::Output {
-        BigInt {
-            sign: self.sign,
-            data: shr(self.data, rhs).normalise(),
-        }
+        let data = shr(self.data, rhs).normalise();
+        let sign = if data.is_zero() {
+            Sign::Zero
+        } else {
+            self.sign
+        };
+        BigInt { sign, data }
     }
 }
 
 impl ShrAssign<u64> for BigInt {
     fn shr_assign(&mut self, rhs: u64) {
         shr_assign(&mut self.data, rhs);
+        if self.data.is_zero() {
+            self.sign = Sign::Zero;
+        }
     }
 }
 
@@ -38,7 +44,7 @@ impl ShrAssign<u64> for BigUInt {
 /// If the shift is greater than the length of the input, BigUInt::zero() returned
 fn shr(data: BigUInt, shift: u64) -> BigUInt {
     if shift == 0 {
-        return BigUInt::zero();
+        return data;
     } // Check if there is 0 shift
 
     // All variables are specified to be usize to allow for length assignment macro. Usize will compile to u64 for all target systems
