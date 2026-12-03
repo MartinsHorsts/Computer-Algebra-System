@@ -1,11 +1,16 @@
 use std::fmt::Display;
 
-use crate::big_num::{base_converter::denary_to_big_int, types::BigInt};
+use crate::big_num::{base_converter::denary_to_big_int, types::*};
 
 impl Display for BigInt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let sign = self.sign;
-        let sign_str = if sign == crate::big_num::types::Sign::Positive {
+
+        if self.data.is_zero() || self.sign == Sign::Zero {
+            return write!(f, "0")
+        }
+
+        let sign_str = if sign != Sign::Negative {
             "".to_string()
         } else {
             "-".to_string()

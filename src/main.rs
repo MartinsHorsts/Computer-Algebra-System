@@ -6,7 +6,7 @@ mod tokeniser;
 use iced::Element;
 use iced::widget::{column, text, text_input};
 
-use crate::main_engine::functions::Registry;
+use crate::main_engine::functions::{Registry, default_registry};
 use crate::main_engine::simplify::{EngineError, simplify};
 use crate::main_engine::solve::*;
 use crate::parser::driver::{Expr, ParserError, parse_input};
@@ -39,7 +39,7 @@ impl Default for AppState {
         let lexer = tokeniser::Lexer::new(" "); // Set the current input to " " 
         let ast_result = parse_input(lexer.clone(), &grammar, &table)
             .map(|result| EngineOutput::Simplified(result)); // Parses the current input
-        let registry = Registry::default(); // Create the default list of all functions
+        let registry = default_registry(); // Create the default list of all functions
         Self {
             user_input: String::from(" "),
             parsed_input: lexer.collect(),

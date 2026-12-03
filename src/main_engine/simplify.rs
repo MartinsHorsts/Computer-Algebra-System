@@ -16,6 +16,10 @@ pub enum EngineError {
         function: String,
         limit: String,
     },
+    DomainError {
+        function: String,
+        message: String,
+    },
 }
 
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
@@ -36,10 +40,11 @@ pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError
                     got: args.len(),
                 });
             }
-            match f.eval(args) {
-                Ok(expr) => return simplify(expr, registry),
-                Err(err) => return Err(err),
+            let evaluated = f.eval(args)?;
+            if evaluated != expr {
+                return simplify(evaluated, registry);
             }
+            return Ok(evaluated);
         }
     }
 

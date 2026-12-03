@@ -1,10 +1,7 @@
 use crate::{
-    big_num::types::*,
-    main_engine::{
-        functions::Registry,
-        simplify::{EngineError, simplify},
-    },
-    parser::driver::*,
+    big_num::types::*, main_engine::{
+        functions::{Registry, fn_logs::exact_rational_log}, simplify::{EngineError, simplify},
+    }, parser::driver::*,
 };
 
 pub fn isolate_variables(
@@ -73,7 +70,7 @@ pub fn isolate_variables(
                     return isolate_power_base(*left, *right, rhs, var, registry);
                 }
                 ("EXP", false) => {
-                    todo!()
+                    return isolate_power_exponent(*left, *right, rhs, var, registry);
                 }
                 _ => unreachable!(),
             }
@@ -86,6 +83,34 @@ pub fn isolate_variables(
             }
             _ => unreachable!(),
         },
+        Expr::Function(name, args) => {
+            let Some(func) = registry.get(&name) else {
+                return Ok(vec![]);
+            };
+
+            let Some(target_idx) = args.iter().position(|arg| arg.contains_var(var)) else {
+                return Ok(vec![]);
+            };
+
+            let mut clean_args = args;
+            for (i, arg) in clean_args.iter_mut().enumerate() {
+                if i != target_idx {
+                    *arg = simplify(arg.clone(), registry)?;
+                }
+            }
+            let clean_rhs = simplify(rhs, registry)?;
+
+            let candidate_rhs_list = func.invert(&clean_args, target_idx, &clean_rhs)?;
+
+            let target_arg = clean_args[target_idx].clone();
+            let mut all_roots = Vec::new();
+            for new_rhs in candidate_rhs_list {
+                let branch_roots = isolate_variables(target_arg.clone(), new_rhs, var, registry)?;
+                all_roots.extend(branch_roots);
+            }
+
+            Ok(all_roots)
+        }
 
         _ => unreachable!(),
     }
@@ -239,4 +264,39 @@ pub fn bigint_to_u32(n: &BigInt) -> Option<u32> {
     }
     let val = *n.data.arms.first().unwrap_or(&0);
     u32::try_from(val).ok()
+}
+
+fn isolate_power_exponent(
+    base: Expr,
+    exponent: Expr,
+    rhs: Expr,
+    var: &str,
+    registry: &Registry
+) -> Result<Vec<Expr>, EngineError> {
+
+    let clean_base = simplify(base, registry)?;
+    let clean_rhs = simplify(rhs, registry)?;
+
+    if let (Expr::Number(base_num), Expr::Number(rhs_num)) = (&clean_base, &clean_rhs) {
+        let base_rational = base_num.to_rational();
+        let rhs_rational = rhs_num.to_rational();
+
+        if base_rational.sign != Sign::Positive || rhs_rational.sign != Sign::Positive {
+            return Ok(vec![])
+        }
+
+        if base_rational.is_one() {
+            return Ok(vec![])
+        }
+
+        if let Some(exact_k) = exact_rational_log(&rhs_rational, &base_rational) {
+            let k_expr = Expr::Number(exact_k.check_if_int());
+            return isolate_variables(exponent, k_expr, var, registry)
+        }
+    }
+
+    let ln_rhs = simplify(Expr::Function("ln".to_string(), vec![clean_rhs]), registry)?;
+    let ln_base = simplify(Expr::Function("ln".to_string(), vec![clean_base]), registry)?;
+    let new_rhs = Expr::BinaryOp("DIV".to_string(), Box::new(ln_rhs), Box::new(ln_base));
+    return isolate_variables(exponent, new_rhs, var, registry);
 }

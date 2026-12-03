@@ -422,11 +422,11 @@ fn expr_to_rational_polynomial(
                 let exp_num = match clean_exp {
                     Expr::Number(Number::Rational(r)) => r.normalise().check_if_int(),
                     Expr::Number(n) => n,
-                    _ => return Ok(None)
+                    _ => return Ok(None),
                 };
 
                 let Number::Int(exp_int) = exp_num else {
-                    return Ok(None)
+                    return Ok(None);
                 };
 
                 return pow_rational_polynomial(base_rational_polynomial, &exp_int);
