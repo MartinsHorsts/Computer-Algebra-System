@@ -1,7 +1,10 @@
 use crate::{
-    big_num::types::*, main_engine::{
-        functions::{Registry, fn_logs::exact_rational_log}, simplify::{EngineError, simplify},
-    }, parser::driver::*,
+    big_num::types::*,
+    main_engine::{
+        functions::{Registry, fn_logs::exact_rational_log},
+        simplify::{EngineError, simplify},
+    },
+    parser::driver::*,
 };
 
 pub fn isolate_variables(
@@ -271,9 +274,8 @@ fn isolate_power_exponent(
     exponent: Expr,
     rhs: Expr,
     var: &str,
-    registry: &Registry
+    registry: &Registry,
 ) -> Result<Vec<Expr>, EngineError> {
-
     let clean_base = simplify(base, registry)?;
     let clean_rhs = simplify(rhs, registry)?;
 
@@ -282,16 +284,16 @@ fn isolate_power_exponent(
         let rhs_rational = rhs_num.to_rational();
 
         if base_rational.sign != Sign::Positive || rhs_rational.sign != Sign::Positive {
-            return Ok(vec![])
+            return Ok(vec![]);
         }
 
         if base_rational.is_one() {
-            return Ok(vec![])
+            return Ok(vec![]);
         }
 
         if let Some(exact_k) = exact_rational_log(&rhs_rational, &base_rational) {
             let k_expr = Expr::Number(exact_k.check_if_int());
-            return isolate_variables(exponent, k_expr, var, registry)
+            return isolate_variables(exponent, k_expr, var, registry);
         }
     }
 

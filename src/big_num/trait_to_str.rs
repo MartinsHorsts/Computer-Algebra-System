@@ -7,7 +7,7 @@ impl Display for BigInt {
         let sign = self.sign;
 
         if self.data.is_zero() || self.sign == Sign::Zero {
-            return write!(f, "0")
+            return write!(f, "0");
         }
 
         let sign_str = if sign != Sign::Negative {

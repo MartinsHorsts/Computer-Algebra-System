@@ -1,5 +1,7 @@
 use crate::{
-    big_num::types::*, main_engine::{functions::*, simplify::EngineError}, parser::driver::{Expr, Number},
+    big_num::types::*,
+    main_engine::{functions::*, simplify::EngineError},
+    parser::driver::{Expr, Number},
 };
 
 pub fn ln_definition() -> Function {
@@ -7,7 +9,7 @@ pub fn ln_definition() -> Function {
         name: "ln",
         arity: Arity::Exact(1),
         eval: eval_ln,
-        invert: Some(invert_ln)
+        invert: Some(invert_ln),
     }
 }
 
@@ -16,7 +18,7 @@ pub fn log_definition() -> Function {
         name: "log",
         arity: Arity::Exact(1),
         eval: eval_log,
-        invert: Some(invert_log)
+        invert: Some(invert_log),
     }
 }
 
@@ -25,7 +27,7 @@ pub fn log2_definition() -> Function {
         name: "log2",
         arity: Arity::Exact(1),
         eval: eval_log2,
-        invert: Some(invert_log2)
+        invert: Some(invert_log2),
     }
 }
 
@@ -34,7 +36,7 @@ pub fn logk_definition() -> Function {
         name: "logk",
         arity: Arity::Exact(2),
         eval: eval_logk,
-        invert: Some(invert_logk)
+        invert: Some(invert_logk),
     }
 }
 
@@ -79,7 +81,7 @@ pub fn eval_log(args: &[Expr]) -> Result<Expr, EngineError> {
 
     let base = BigRational::cast_unsigned(10);
     if let Some(exact_exp) = exact_rational_log(&rational, &base) {
-        return Ok(Expr::Number(exact_exp.check_if_int()))
+        return Ok(Expr::Number(exact_exp.check_if_int()));
     }
 
     Ok(Expr::Function("log".to_string(), args.to_vec()))
@@ -105,7 +107,7 @@ pub fn eval_log2(args: &[Expr]) -> Result<Expr, EngineError> {
 
     let base = BigRational::cast_unsigned(2);
     if let Some(exact_exp) = exact_rational_log(&rational, &base) {
-        return Ok(Expr::Number(exact_exp.check_if_int()))
+        return Ok(Expr::Number(exact_exp.check_if_int()));
     }
 
     Ok(Expr::Function("log2".to_string(), args.to_vec()))
@@ -125,7 +127,10 @@ pub fn eval_logk(args: &[Expr]) -> Result<Expr, EngineError> {
     if rational.sign != Sign::Positive {
         return Err(EngineError::DomainError {
             function: "logk".to_string(),
-            message: format!("log_{}({}) is undefined for non-positive numbers", args[0], args[1]),
+            message: format!(
+                "log_{}({}) is undefined for non-positive numbers",
+                args[0], args[1]
+            ),
         });
     }
 
@@ -134,7 +139,7 @@ pub fn eval_logk(args: &[Expr]) -> Result<Expr, EngineError> {
     }
 
     if let Some(exact_exp) = exact_rational_log(&rational, &base.to_rational()) {
-        return Ok(Expr::Number(exact_exp.check_if_int()))
+        return Ok(Expr::Number(exact_exp.check_if_int()));
     }
 
     Ok(Expr::Function("logk".to_string(), args.to_vec()))
@@ -142,15 +147,15 @@ pub fn eval_logk(args: &[Expr]) -> Result<Expr, EngineError> {
 
 pub fn exact_rational_log(value: &BigRational, base: &BigRational) -> Option<BigRational> {
     if value.sign != Sign::Positive || base.sign != Sign::Positive {
-        return None
+        return None;
     }
 
     if value.is_one() {
-        return Some(BigRational::zero())
+        return Some(BigRational::zero());
     }
 
     if base.is_one() {
-        return None
+        return None;
     }
 
     let (normal_base, base_sign) = if base.numerator < base.denominator {
@@ -158,9 +163,9 @@ pub fn exact_rational_log(value: &BigRational, base: &BigRational) -> Option<Big
             BigRational {
                 sign: Sign::Positive,
                 numerator: base.denominator.clone(),
-                denominator: base.numerator.clone()
+                denominator: base.numerator.clone(),
             },
-            Sign::Negative
+            Sign::Negative,
         )
     } else {
         (base.clone(), Sign::Positive)
@@ -171,9 +176,9 @@ pub fn exact_rational_log(value: &BigRational, base: &BigRational) -> Option<Big
             BigRational {
                 sign: Sign::Positive,
                 numerator: value.denominator.clone(),
-                denominator: value.numerator.clone()
+                denominator: value.numerator.clone(),
             },
-            Sign::Negative
+            Sign::Negative,
         )
     } else {
         (value.clone(), Sign::Positive)
@@ -187,20 +192,20 @@ pub fn exact_rational_log(value: &BigRational, base: &BigRational) -> Option<Big
 
     let k = exact_bigint_log(&normal_value.numerator, &normal_base.numerator)?;
     if normal_base.denominator.pow_u32(k) != normal_value.denominator {
-        return None
+        return None;
     };
 
     return Some(BigRational {
         sign: result_sign,
         numerator: BigInt::cast_unsigned(k as u64),
-        denominator: BigInt::one()
+        denominator: BigInt::one(),
     });
 }
 
 fn exact_bigint_log(target: &BigInt, base: &BigInt) -> Option<u32> {
     let one = BigInt::one();
     if *target == one {
-        return Some(0)
+        return Some(0);
     }
 
     if *base <= one {
@@ -225,18 +230,18 @@ fn exact_bigint_log(target: &BigInt, base: &BigInt) -> Option<u32> {
 fn invert_log(_args: &[Expr], _target_idx: usize, rhs: &Expr) -> Result<Vec<Expr>, EngineError> {
     let ten = Expr::Number(Number::Int(BigInt::cast_unsigned(10)));
     Ok(vec![Expr::BinaryOp(
-        "EXP".to_string(), 
-        Box::new(ten), 
-        Box::new(rhs.clone())
+        "EXP".to_string(),
+        Box::new(ten),
+        Box::new(rhs.clone()),
     )])
 }
 
 fn invert_log2(_args: &[Expr], _target_idx: usize, rhs: &Expr) -> Result<Vec<Expr>, EngineError> {
     let two = Expr::Number(Number::Int(BigInt::cast_unsigned(2)));
     Ok(vec![Expr::BinaryOp(
-        "EXP".to_string(), 
-        Box::new(two), 
-        Box::new(rhs.clone())
+        "EXP".to_string(),
+        Box::new(two),
+        Box::new(rhs.clone()),
     )])
 }
 
@@ -246,30 +251,40 @@ fn invert_logk(args: &[Expr], _target_idx: usize, rhs: &Expr) -> Result<Vec<Expr
         Expr::Number(num) => match num {
             Number::Int(int) => {
                 if int <= &BigInt::zero() {
-                    return Err(EngineError::DomainError { 
-                        function: "logk".to_string(), 
-                        message: format!("logk(_) is undefined for non-positive bases k ({})", args[0])
-                    })
+                    return Err(EngineError::DomainError {
+                        function: "logk".to_string(),
+                        message: format!(
+                            "logk(_) is undefined for non-positive bases k ({})",
+                            args[0]
+                        ),
+                    });
                 }
-                base = BigRational { sign: Sign::Positive, numerator: int.clone(), denominator: BigInt::one() };
+                base = BigRational {
+                    sign: Sign::Positive,
+                    numerator: int.clone(),
+                    denominator: BigInt::one(),
+                };
             }
             Number::Rational(rational) => {
                 if rational.is_negative() {
-                    return Err(EngineError::DomainError { 
-                        function: "logk".to_string(), 
-                        message: format!("logk(_) is undefined for non-positive bases k ({})", args[0])
-                    })
+                    return Err(EngineError::DomainError {
+                        function: "logk".to_string(),
+                        message: format!(
+                            "logk(_) is undefined for non-positive bases k ({})",
+                            args[0]
+                        ),
+                    });
                 }
                 base = rational.clone();
             }
         },
-        _ => return Ok(vec![])
+        _ => return Ok(vec![]),
     };
 
     Ok(vec![Expr::BinaryOp(
-        "EXP".to_string(), 
-        Box::new(Expr::Number(Number::Rational(base))), 
-        Box::new(rhs.clone())
+        "EXP".to_string(),
+        Box::new(Expr::Number(Number::Rational(base))),
+        Box::new(rhs.clone()),
     )])
 }
 

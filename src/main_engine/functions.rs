@@ -1,10 +1,14 @@
-use std::collections::HashMap;
-use crate::parser::driver::Expr;
-use crate::main_engine::simplify::EngineError;
+use crate::main_engine::functions::fn_inverse_trig::{arccos_definition, arcsin_definition, arctan_definition};
 use crate::main_engine::functions::fn_logs::*;
+use crate::main_engine::functions::fn_trig::{cos_definition, sin_definition, tan_definition};
+use crate::main_engine::simplify::EngineError;
+use crate::parser::driver::Expr;
+use std::collections::HashMap;
 
 pub mod fn_logs;
 pub mod fn_power;
+pub mod fn_trig;
+pub mod fn_inverse_trig;
 
 pub struct Registry {
     map: HashMap<String, Box<dyn MathFunction>>,
@@ -39,11 +43,22 @@ impl Registry {
 
 pub fn default_registry() -> Registry {
     let mut reg = Registry::new();
-    reg.register(make_function("pow", Arity::Exact(2), fn_power::eval_pow, None));
+    reg.register(make_function(
+        "pow",
+        Arity::Exact(2),
+        fn_power::eval_pow,
+        None,
+    ));
     reg.register(ln_definition());
     reg.register(log_definition());
     reg.register(log2_definition());
     reg.register(logk_definition());
+    reg.register(sin_definition());
+    reg.register(cos_definition());
+    reg.register(tan_definition());
+    reg.register(arcsin_definition());
+    reg.register(arccos_definition());
+    reg.register(arctan_definition());
     reg
 }
 
@@ -72,11 +87,8 @@ impl Arity {
     }
 }
 
-pub type InvertFn = fn(
-    args: &[Expr],
-    target_idx: usize,
-    rhs: &Expr,
-) -> Result<Vec<Expr>, EngineError>;
+pub type InvertFn =
+    fn(args: &[Expr], target_idx: usize, rhs: &Expr) -> Result<Vec<Expr>, EngineError>;
 
 pub trait MathFunction {
     fn name(&self) -> &str;
