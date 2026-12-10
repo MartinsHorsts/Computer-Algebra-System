@@ -52,16 +52,17 @@ pub fn parse_grammar_lines() -> GrammarSpec {
             for symbol_str in alternate.split_whitespace() {
                 if symbol_str.contains("*") {
                     let symbol = symbol_str.trim_matches('*');
-                    match symbol {
+                    rule_shape = match symbol {
                         // Match shape string to Shape Enum
-                        "Binary" => rule_shape = Shapes::Binary,
-                        "Leaf" => rule_shape = Shapes::Leaf,
-                        "Passthrough" => rule_shape = Shapes::Passthrough,
-                        "Parenthesized" => rule_shape = Shapes::Parenthesized,
-                        "Function" => rule_shape = Shapes::Function,
-                        "Unary" => rule_shape = Shapes::Unary,
-                        "Implicit" => rule_shape = Shapes::Implicit,
-                        "Equation" => rule_shape = Shapes::Equation,
+                        "Binary" => Shapes::Binary,
+                        "Leaf" => Shapes::Leaf,
+                        "Passthrough" => Shapes::Passthrough,
+                        "Parenthesized" => Shapes::Parenthesized,
+                        "Function" => Shapes::Function,
+                        "Unary" => Shapes::Unary,
+                        "Implicit" => Shapes::Implicit,
+                        "Equation" => Shapes::Equation,
+                        "ArgList" => Shapes::ArgList,
                         _ => panic!("Unkown rule shape found!"),
                     }
                 } else {

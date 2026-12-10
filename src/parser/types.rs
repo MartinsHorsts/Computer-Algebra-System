@@ -16,6 +16,7 @@ pub enum Shapes {
     Unary,
     Implicit,
     Equation,
+    ArgList,
 }
 
 #[derive(Debug, Clone)]
@@ -32,4 +33,23 @@ pub struct GrammarSpec {
     pub terminals: HashSet<String>,
     pub non_terminals: HashSet<String>,
     pub start_symbol: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MathConstant {
+    E,
+    Pi,
+    I,
+}
+
+impl std::fmt::Display for MathConstant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let text = match self {
+            MathConstant::Pi => "π",
+            MathConstant::E => "e",
+            MathConstant::I => "i",
+        };
+
+        return write!(f, "{}", text);
+    }
 }

@@ -6,14 +6,8 @@ use crate::big_num::types::*;
 use crate::main_engine::functions::Registry;
 use crate::main_engine::inverse::{bigint_to_u32, isolate_variables};
 use crate::main_engine::simplify::simplify;
+use crate::main_engine::types::*;
 use crate::parser::driver::*;
-
-pub enum EngineOutput {
-    Simplified(Expr),
-    Solutions { var: String, roots: Vec<Expr> },
-    Identity,
-    NoSolution,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Polynomial {
@@ -214,26 +208,6 @@ impl RationalPolynomial {
     }
 }
 
-impl std::fmt::Display for EngineOutput {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            EngineOutput::Simplified(expr) => return write!(f, "{}", expr),
-            EngineOutput::Solutions { var, roots } => {
-                let mut roots_string: String = "".to_string();
-                for root in roots.into_iter() {
-                    if roots_string != "".to_string() {
-                        roots_string.push_str(", ");
-                    }
-                    roots_string.push_str(&root.to_string());
-                }
-                return write!(f, "{} = {}", var, roots_string);
-            }
-            EngineOutput::Identity => return write!(f, "Statement is always true"),
-            EngineOutput::NoSolution => return write!(f, "No solutions found"),
-        }
-    }
-}
-
 pub fn solve(ast: &Expr, registry: &Registry) -> Result<EngineOutput, EngineError> {
     let Expr::Equation(lhs, rhs) = ast else {
         let simplified = simplify(ast.clone(), registry)?;
@@ -321,7 +295,7 @@ fn deduplicate_roots(roots: &mut Vec<Expr>) {
 }
 
 impl Expr {
-    fn convert_zero_form(&self) -> Option<Expr> {
+    fn _convert_zero_form(&self) -> Option<Expr> {
         if let Expr::Equation(lhs, rhs) = self {
             if matches!(rhs.as_ref(), Expr::Number(Number::Int(n)) if *n == BigInt::zero()) {
                 return Some((**lhs).clone());
@@ -345,11 +319,36 @@ fn solve_multi_occurance(
 ) -> Result<EngineOutput, EngineError> {
     let Some(rational_polynomial) = expr_to_rational_polynomial(&zero_form, target_var, registry)?
     else {
-        return Ok(EngineOutput::NoSolution);
+        return Ok(EngineOutput::Unsupported {
+            reason: "Equation is not reducible to a univariate rational polynomial".to_string(),
+        });
     };
 
     if rational_polynomial.numerator.is_zero() {
-        return Ok(EngineOutput::Identity);
+        let mut excluded = Vec::new();
+
+        if rational_polynomial.denominator.degree() >= 1 {
+            excluded.extend(solve_polynomial(
+                &rational_polynomial.denominator,
+                registry,
+            )?);
+        }
+        for restriction in &rational_polynomial.restrictions {
+            if restriction.degree() >= 1 {
+                excluded.extend(solve_polynomial(restriction, registry)?);
+            }
+        }
+
+        deduplicate_roots(&mut excluded);
+
+        if excluded.is_empty() {
+            return Ok(EngineOutput::Identity);
+        } else {
+            return Ok(EngineOutput::IdentityWithExclusions {
+                var: target_var.to_string(),
+                excluded,
+            });
+        }
     }
 
     if rational_polynomial.numerator.degree() == 0 {
@@ -483,7 +482,7 @@ fn expr_to_rational_polynomial(
 
                 "DIV" => {
                     if rhs.numerator.is_zero() {
-                        return Ok(None); // Division by zero
+                        return Err(EngineError::DivisionByZero);
                     }
                     if rhs.numerator.degree() > 0 {
                         restrictions.push(rhs.numerator.clone());

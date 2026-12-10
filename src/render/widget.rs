@@ -1,6 +1,6 @@
 use iced::mouse;
 use iced::widget::canvas::{self, LineCap, LineJoin, Path, Stroke};
-use iced::widget::{scrollable, text, Canvas};
+use iced::widget::{Canvas, scrollable, text};
 use iced::{Color, Element, Font, Length, Point, Rectangle, Renderer, Theme, Vector};
 
 use super::font_metrics::TEXT_LINE_HEIGHT_FACTOR;
@@ -106,11 +106,7 @@ impl<'a, Message> canvas::Program<Message> for MathCanvas<'a> {
                             thickness,
                         } => {
                             let crescent = build_delimiter_crescent_path(
-                                *is_open,
-                                *top_left,
-                                *width,
-                                *height,
-                                *thickness,
+                                *is_open, *top_left, *width, *height, *thickness,
                             );
                             frame.fill(&crescent, ink_color);
                         }

@@ -1,6 +1,8 @@
 use crate::EngineOutput;
 use crate::big_num::types::*;
+use crate::main_engine::types::*;
 use crate::parser::driver::*;
+use crate::parser::types::MathConstant;
 use crate::render::types::*;
 
 const PREC_NONE: u8 = 0;
@@ -42,6 +44,108 @@ pub fn lower_engine_output(output: &EngineOutput) -> DisplayNode {
         }
         EngineOutput::Identity => status_text("All real numbers (Identity)"),
         EngineOutput::NoSolution => status_text("No real solutions"),
+        EngineOutput::IdentityWithExclusions { var, excluded } => {
+            let mut row = vec![
+                DisplayNode::Symbol {
+                    text: "All real ".to_string(),
+                    kind: AtomKind::Ord,
+                    variant: FontVariant::Roman,
+                },
+                lower_expr(&Expr::Variable(var.clone()), 0),
+                DisplayNode::Symbol {
+                    text: ",".to_string(),
+                    kind: AtomKind::Punct,
+                    variant: FontVariant::Roman,
+                },
+                DisplayNode::Space { em: 350 },
+            ];
+
+            for (idx, excl) in excluded.iter().enumerate() {
+                if idx > 0 {
+                    row.push(DisplayNode::Symbol {
+                        text: ",".to_string(),
+                        kind: AtomKind::Punct,
+                        variant: FontVariant::Roman,
+                    });
+                    row.push(DisplayNode::Space { em: 300 });
+                }
+                row.push(lower_expr(&Expr::Variable(var.clone()), 0));
+                row.push(DisplayNode::Symbol {
+                    text: "≠".to_string(),
+                    kind: AtomKind::Rel,
+                    variant: FontVariant::Roman,
+                });
+                row.push(lower_expr(excl, 0));
+            }
+
+            DisplayNode::Row(row)
+        }
+        EngineOutput::PeriodicSolutions { var, families } => {
+            let mut row = Vec::new();
+            for (idx, fam) in families.iter().enumerate() {
+                if idx > 0 {
+                    row.push(DisplayNode::Symbol {
+                        text: ",".to_string(),
+                        kind: AtomKind::Punct,
+                        variant: FontVariant::Roman,
+                    });
+                    row.push(DisplayNode::Space { em: 450 });
+                }
+                row.push(lower_expr(&Expr::Variable(var.clone()), 0));
+                row.push(DisplayNode::Symbol {
+                    text: "=".to_string(),
+                    kind: AtomKind::Rel,
+                    variant: FontVariant::Roman,
+                });
+                row.push(lower_expr(&fam.base, 0));
+                row.push(DisplayNode::Symbol {
+                    text: "+".to_string(),
+                    kind: AtomKind::Bin,
+                    variant: FontVariant::Roman,
+                });
+                row.push(lower_expr(&fam.period, 20));
+                row.push(lower_expr(&Expr::Variable(fam.param.clone()), 0));
+            }
+
+            if let Some(first) = families.first() {
+                row.push(DisplayNode::Space { em: 450 });
+                row.push(DisplayNode::Symbol {
+                    text: format!("({} ∈ ℤ)", first.param),
+                    kind: AtomKind::Ord,
+                    variant: FontVariant::Roman,
+                });
+            }
+
+            DisplayNode::Row(row)
+        }
+        EngineOutput::Interval { var, intervals } => {
+            let mut row = vec![
+                lower_expr(&Expr::Variable(var.clone()), 0),
+                DisplayNode::Symbol {
+                    text: "∈".to_string(),
+                    kind: AtomKind::Bin,
+                    variant: FontVariant::Roman,
+                },
+            ];
+
+            for (idx, interval) in intervals.iter().enumerate() {
+                if idx > 0 {
+                    row.push(DisplayNode::Symbol {
+                        text: "∪".to_string(),
+                        kind: AtomKind::Bin,
+                        variant: FontVariant::Roman,
+                    });
+                }
+                row.push(lower_interval_node(interval));
+            }
+
+            return DisplayNode::Row(row);
+        }
+        EngineOutput::Unsupported { reason } => DisplayNode::Symbol {
+            text: format!("Unsupported: {}", reason),
+            kind: AtomKind::Ord,
+            variant: FontVariant::Roman,
+        },
     }
 }
 
@@ -142,6 +246,7 @@ pub fn lower_expr(expr: &Expr, parent_prec: u8) -> DisplayNode {
             }
             _ => lower_expr(inner, parent_prec),
         },
+        Expr::Constant(c) => lower_constant(c),
     }
 }
 
@@ -218,7 +323,7 @@ fn lower_function(name: &str, args: &[Expr], parent_prec: u8) -> DisplayNode {
                 sub: Some(Box::new(lower_expr(&args[0], PREC_NONE))),
             };
 
-            let arg_parens = wrap_parents(lower_expr(&args[0], PREC_NONE));
+            let arg_parens = wrap_parents(lower_expr(&args[1], PREC_NONE));
             return maybe_wrap(
                 make_row(vec![log_sub_k, arg_parens]),
                 PREC_ATOM,
@@ -311,6 +416,20 @@ fn lower_variable(name: &str) -> DisplayNode {
     };
 }
 
+fn lower_constant(constant: &MathConstant) -> DisplayNode {
+    let text = match constant {
+        MathConstant::Pi => "π".to_string(),
+        MathConstant::E => "e".to_string(),
+        MathConstant::I => "i".to_string(),
+    };
+
+    return DisplayNode::Symbol {
+        text,
+        kind: AtomKind::Ord,
+        variant: FontVariant::Italic,
+    };
+}
+
 /// Maps ASCII single-letter variables ('a'..='z', 'A'..='Z') to Unicode Mathematical Italic chars.
 pub fn to_math_italic(var_name: &str) -> String {
     var_name
@@ -364,6 +483,7 @@ fn needs_base_power_parens(base: &Expr) -> bool {
                 || !is_one_bigint(&r.denominator)
         }
         Expr::Variable(_) => false,
+        Expr::Constant(_) => false,
     }
 }
 
@@ -432,6 +552,85 @@ fn lower_unsigned_bigint(n: &BigInt) -> DisplayNode {
         data: n.data.clone(),
     };
     roman_ord_symbol(&pos.to_string())
+}
+
+fn lower_interval_node(interval: &Interval) -> DisplayNode {
+    let mut parts = Vec::with_capacity(5);
+
+    match &interval.lower {
+        Bound::NegInfinity => {
+            parts.push(DisplayNode::Symbol {
+                text: "(-∞".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+        Bound::PosInfinity => {
+            parts.push(DisplayNode::Symbol {
+                text: "(∞".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+        Bound::Open(e) => {
+            parts.push(DisplayNode::Symbol {
+                text: "(".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+            parts.push(lower_expr(e, 0));
+        }
+        Bound::Closed(e) => {
+            parts.push(DisplayNode::Symbol {
+                text: "[".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+            parts.push(lower_expr(e, 0));
+        }
+    }
+
+    parts.push(DisplayNode::Symbol {
+        text: ",".to_string(),
+        kind: AtomKind::Punct,
+        variant: FontVariant::Roman,
+    });
+    parts.push(DisplayNode::Space { em: 200 });
+
+    match &interval.upper {
+        Bound::NegInfinity => {
+            parts.push(DisplayNode::Symbol {
+                text: "-∞)".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+        Bound::PosInfinity => {
+            parts.push(DisplayNode::Symbol {
+                text: "∞)".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+        Bound::Open(e) => {
+            parts.push(lower_expr(e, 0));
+            parts.push(DisplayNode::Symbol {
+                text: ")".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+        Bound::Closed(e) => {
+            parts.push(lower_expr(e, 0));
+            parts.push(DisplayNode::Symbol {
+                text: "]".to_string(),
+                kind: AtomKind::Ord,
+                variant: FontVariant::Roman,
+            });
+        }
+    }
+
+    return DisplayNode::Row(parts);
 }
 
 fn is_zero_bigint(n: &BigInt) -> bool {

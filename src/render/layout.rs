@@ -1,6 +1,6 @@
-use iced::Size;
 use crate::render::font_metrics::*;
 use crate::render::types::*;
+use iced::Size;
 
 const FRAC_OVERHANG_EM: f32 = 0.12;
 const SCRIPT_GAP_X_EM: f32 = 0.04;
@@ -15,8 +15,8 @@ impl MathStyle {
         match self {
             Self::Display => 1.00,
             Self::Compact => 0.88,
-            Self::Script  => 0.70,
-            Self::ScriptScript => 0.55
+            Self::Script => 0.70,
+            Self::ScriptScript => 0.55,
         }
     }
 
@@ -24,14 +24,14 @@ impl MathStyle {
         match self {
             Self::Display => Self::Compact,
             Self::Compact => Self::Script,
-            Self::Script | Self::ScriptScript => Self::ScriptScript
+            Self::Script | Self::ScriptScript => Self::ScriptScript,
         }
     }
 
     pub fn script_child(self) -> Self {
         match self {
             Self::Display | Self::Compact => Self::Script,
-            Self::Script | Self::ScriptScript => Self::ScriptScript
+            Self::Script | Self::ScriptScript => Self::ScriptScript,
         }
     }
 
@@ -48,7 +48,7 @@ enum LayoutClass {
     Rel,
     OpenClose,
     Punct,
-    Space
+    Space,
 }
 
 /// Runs Pass 1 (measure) and Pass 2 (position) with outer canvas padding, returning a ready-to-draw MathScene.
@@ -61,7 +61,7 @@ pub fn layout_display_tree(
     let measured_root = measure_node(root, MathStyle::Display, base_font_size, metrics);
 
     let left_x = padding;
-    let baseline_y = padding+ measured_root.metrics.ascent;
+    let baseline_y = padding + measured_root.metrics.ascent;
 
     let mut primitives = Vec::new();
     position_node(&measured_root, left_x, baseline_y, metrics, &mut primitives);
@@ -69,9 +69,9 @@ pub fn layout_display_tree(
     let total_width = (measured_root.metrics.width + 2.0 * padding).ceil();
     let total_height = (measured_root.metrics.total_height() + 2.0 * padding).ceil();
 
-    return MathScene { 
-        primitives, 
-        size: Size::new(total_width, total_height) 
+    return MathScene {
+        primitives,
+        size: Size::new(total_width, total_height),
     };
 }
 
@@ -85,42 +85,45 @@ fn measure_node(
     let em = base_size * style.scale_factor();
 
     match node {
-        DisplayNode::Symbol { 
-            text, 
-            kind, 
-            variant 
+        DisplayNode::Symbol {
+            text,
+            kind,
+            variant,
         } => {
             let box_metrics = metrics.measure_text(text, em, style.is_script());
 
-            return MeasuredNode { 
-                metrics: box_metrics, 
-                font_size: em, 
-                kind: MeasuredKind::GlyphRun { 
-                    text: text.clone(), 
-                    variant: *variant, 
-                    atom_kind: kind.clone()
-                }
+            return MeasuredNode {
+                metrics: box_metrics,
+                font_size: em,
+                kind: MeasuredKind::GlyphRun {
+                    text: text.clone(),
+                    variant: *variant,
+                    atom_kind: kind.clone(),
+                },
             };
-        },
+        }
 
         DisplayNode::Space { em: milli_em } => {
             let width = (*milli_em as f32 / 1000.0) * em;
-            return MeasuredNode { 
-                metrics: BoxMetrics { 
-                    width, 
-                    ascent: 0.0, 
-                    descent: 0.0 
-                }, 
-                font_size: em, 
-                kind: MeasuredKind::Space
-            }
-        },
+            return MeasuredNode {
+                metrics: BoxMetrics {
+                    width,
+                    ascent: 0.0,
+                    descent: 0.0,
+                },
+                font_size: em,
+                kind: MeasuredKind::Space,
+            };
+        }
 
         DisplayNode::Row(items) => measure_row(items, style, base_size, em, metrics),
 
-        DisplayNode::Fraction { numerator, denominator } => {
+        DisplayNode::Fraction {
+            numerator,
+            denominator,
+        } => {
             return measure_fraction(numerator, denominator, style, base_size, em, metrics);
-        },
+        }
 
         DisplayNode::Scripts { base, sup, sub } => measure_scripts(
             base,
@@ -129,12 +132,19 @@ fn measure_node(
             style,
             base_size,
             em,
-            metrics
+            metrics,
         ),
 
         DisplayNode::Radical { index, radicand } => {
-            return measure_radical(index.as_ref().map(|v| &**v), radicand, style, base_size, em, metrics);
-        },
+            return measure_radical(
+                index.as_ref().map(|v| &**v),
+                radicand,
+                style,
+                base_size,
+                em,
+                metrics,
+            );
+        }
 
         DisplayNode::Delimited { open, close, inner } => {
             return measure_delimited(*open, *close, inner, style, base_size, em, metrics);
@@ -147,13 +157,15 @@ fn measure_row(
     style: MathStyle,
     base_size: f32,
     em: f32,
-    metrics: &MathFontMetrics
+    metrics: &MathFontMetrics,
 ) -> MeasuredNode {
     if items.is_empty() {
-        return MeasuredNode { 
-            metrics: BoxMetrics::default(), 
-            font_size: em, 
-            kind: MeasuredKind::Row { children: Vec::new() }
+        return MeasuredNode {
+            metrics: BoxMetrics::default(),
+            font_size: em,
+            kind: MeasuredKind::Row {
+                children: Vec::new(),
+            },
         };
     }
 
@@ -171,7 +183,7 @@ fn measure_row(
     for child in measured_items {
         let mut curr_left_class = left_layout_class(&child);
 
-        if curr_left_class == LayoutClass::Bin 
+        if curr_left_class == LayoutClass::Bin
             && matches!(
                 prev_class,
                 None | Some(LayoutClass::Bin | LayoutClass::Rel | LayoutClass::Punct)
@@ -200,15 +212,15 @@ fn measure_row(
         children.push((x_offset, child));
     }
 
-    return MeasuredNode { 
-        metrics: BoxMetrics { 
-            width: cursor_x, 
-            ascent: max_ascent, 
-            descent: max_descent 
-        }, 
-        font_size: em, 
-        kind: MeasuredKind::Row { children } 
-    }
+    return MeasuredNode {
+        metrics: BoxMetrics {
+            width: cursor_x,
+            ascent: max_ascent,
+            descent: max_descent,
+        },
+        font_size: em,
+        kind: MeasuredKind::Row { children },
+    };
 }
 
 fn measure_fraction(
@@ -318,10 +330,7 @@ fn measure_scripts(
     let script_w = sup_w.max(sub_w);
 
     let width = if script_w > 0.0 {
-        base_node.metrics.width
-            + SCRIPT_GAP_X_EM * em
-            + script_w
-            + SCRIPT_TRAIL_PAD_EM * em
+        base_node.metrics.width + SCRIPT_GAP_X_EM * em + script_w + SCRIPT_TRAIL_PAD_EM * em
     } else {
         base_node.metrics.width
     };
@@ -333,7 +342,10 @@ fn measure_scripts(
     let descent = sub_measured
         .as_ref()
         .map_or(base_node.metrics.descent, |s| {
-            base_node.metrics.descent.max(shift_down + s.metrics.descent)
+            base_node
+                .metrics
+                .descent
+                .max(shift_down + s.metrics.descent)
         });
 
     MeasuredNode {
@@ -437,7 +449,9 @@ fn measure_delimited(
     let open_metrics = metrics.measure_text(&open.to_string(), em, style.is_script());
     let close_metrics = metrics.measure_text(&close.to_string(), em, style.is_script());
     let glyph_delim_w = open_metrics.width.max(close_metrics.width);
-    let normal_height = open_metrics.total_height().max(close_metrics.total_height());
+    let normal_height = open_metrics
+        .total_height()
+        .max(close_metrics.total_height());
 
     let half_span = (inner_node.metrics.ascent - axis)
         .max(inner_node.metrics.descent + axis)

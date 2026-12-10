@@ -6,7 +6,7 @@ pub mod widget;
 
 use iced::Font;
 
-use crate::main_engine::solve::EngineOutput;
+use crate::main_engine::types::EngineOutput;
 use crate::parser::driver::Expr;
 
 use font_metrics::MathFontMetrics;

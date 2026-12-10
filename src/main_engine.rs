@@ -1,6 +1,9 @@
 pub mod functions;
-mod inverse;
-mod operator;
+pub mod inverse;
+pub mod operator;
 pub mod simplify;
 pub mod solve;
-mod traverse;
+pub mod traverse;
+pub mod types;
+
+pub use types::{EngineError, EngineOutput};

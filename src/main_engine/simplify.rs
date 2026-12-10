@@ -1,26 +1,8 @@
 use crate::{
     big_num::types::*,
-    main_engine::{functions::Registry, operator::Operator},
+    main_engine::{functions::Registry, operator::Operator, types::*},
     parser::driver::{Expr, Number},
 };
-
-#[derive(Debug)]
-pub enum EngineError {
-    BadArity {
-        name: String,
-        expected: String,
-        got: usize,
-    },
-    ExcessiveInput {
-        expr: String,
-        function: String,
-        limit: String,
-    },
-    DomainError {
-        function: String,
-        message: String,
-    },
-}
 
 pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError> {
     expr.try_for_each_child(|child| -> Result<(), EngineError> {
@@ -48,22 +30,38 @@ pub fn simplify(mut expr: Expr, registry: &Registry) -> Result<Expr, EngineError
         }
     }
 
-    Ok(fold(expr))
+    fold(expr)
 }
 
-fn fold(expr: Expr) -> Expr {
-    if let Expr::BinaryOp(op_str, lhs, rhs) = &expr {
-        if let (Expr::Number(a), Expr::Number(b)) = (lhs.as_ref(), rhs.as_ref()) {
-            if let Some(result) = Operator::from_str(op_str).apply(a.clone(), b.clone()) {
-                return Expr::Number(result);
-            }
-        }
-    }
-    if let Expr::UnaryOp(op_str, expr) = &expr {
-        if let Expr::Number(a) = expr.as_ref() {
-            return Expr::Number(Number::Int(BigInt::zero()) - a.clone());
-        }
-    }
+fn fold(expr: Expr) -> Result<Expr, EngineError> {
+    match expr {
+        Expr::UnaryOp(op_str, inner) => {
+            if let Expr::Number(a) = inner.as_ref() {
+                return match op_str.as_str() {
+                    "MINUS" => Ok(Expr::Number(a.negate())),
+                    "PLUS" => Ok(Expr::Number(a.clone())),
+                    _ => Ok(Expr::UnaryOp(op_str, inner)),
+                };
+            };
 
-    expr
+            if op_str == "PLUS" {
+                return Ok(*inner);
+            }
+
+            Ok(Expr::UnaryOp(op_str, inner))
+        }
+
+        Expr::BinaryOp(op_name, lhs, rhs) => {
+            if let (Expr::Number(a), Expr::Number(b)) = (lhs.as_ref(), rhs.as_ref()) {
+                if let Some(op) = Operator::from_str(&op_name) {
+                    if let Some(folded_num) = op.apply(a, b)? {
+                        return Ok(Expr::Number(folded_num));
+                    }
+                }
+            }
+            Ok(Expr::BinaryOp(op_name, lhs, rhs))
+        }
+
+        other => Ok(other),
+    }
 }

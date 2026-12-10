@@ -1,14 +1,16 @@
-use crate::main_engine::functions::fn_inverse_trig::{arccos_definition, arcsin_definition, arctan_definition};
+use crate::main_engine::functions::fn_inverse_trig::*;
 use crate::main_engine::functions::fn_logs::*;
-use crate::main_engine::functions::fn_trig::{cos_definition, sin_definition, tan_definition};
-use crate::main_engine::simplify::EngineError;
+use crate::main_engine::functions::fn_power::*;
+use crate::main_engine::functions::fn_trig::*;
+
+use crate::main_engine::types::*;
 use crate::parser::driver::Expr;
 use std::collections::HashMap;
 
+pub mod fn_inverse_trig;
 pub mod fn_logs;
 pub mod fn_power;
 pub mod fn_trig;
-pub mod fn_inverse_trig;
 
 pub struct Registry {
     map: HashMap<String, Box<dyn MathFunction>>,
@@ -43,12 +45,7 @@ impl Registry {
 
 pub fn default_registry() -> Registry {
     let mut reg = Registry::new();
-    reg.register(make_function(
-        "pow",
-        Arity::Exact(2),
-        fn_power::eval_pow,
-        None,
-    ));
+    reg.register(power_definition());
     reg.register(ln_definition());
     reg.register(log_definition());
     reg.register(log2_definition());

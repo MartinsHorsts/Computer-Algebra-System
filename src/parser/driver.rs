@@ -2,10 +2,7 @@ use crate::Errors;
 use crate::tokeniser::TokenData;
 use crate::{
     big_num::types::*,
-    parser::{
-        Action, ParsingTable,
-        types::{GrammarSpec, ProductionRule, Shapes, Symbol},
-    },
+    parser::{Action, ParsingTable, types::*},
     tokeniser::{Lexer, Token, TokenType},
 };
 
@@ -17,6 +14,7 @@ pub enum Expr {
     BinaryOp(String, Box<Expr>, Box<Expr>),
     UnaryOp(String, Box<Expr>),
     Equation(Box<Expr>, Box<Expr>),
+    Constant(MathConstant),
 }
 
 #[derive(Debug, Clone)]
@@ -35,6 +33,7 @@ pub struct ParserError {
 enum StackValue {
     Term(TokenData),
     Node(Expr),
+    Args(Vec<Expr>),
 }
 
 /// Main parser function
@@ -52,7 +51,6 @@ pub fn parse_input(
 
     let mut lookahead_iter = tokens.clone().peekable();
     let mut current_lookahead = match lookahead_iter.next() {
-        //
         Some(token) => token,
         None => {
             return Err(Errors::ParserError(ParserError {
@@ -63,34 +61,31 @@ pub fn parse_input(
     };
 
     loop {
-        let current_state = state_stack.last().unwrap().clone();
+        let current_state = *state_stack.last().unwrap();
         let terminal_name: String = match &current_lookahead.token_type {
-            // Match Token to Terminal Name
             TokenType::Operator(op_name) => op_name.clone(),
             TokenType::Error => "ERROR".to_string(),
             TokenType::FUNCTION => "FUNCTION".to_string(),
             TokenType::NUMBER => "NUMBER".to_string(),
             TokenType::VARIABLE => "VARIABLE".to_string(),
             TokenType::EOF => "EOF".to_string(),
+            TokenType::CONSTANT => "CONSTANT".to_string(),
+            TokenType::COMMA => "COMMA".to_string(),
         };
 
-        let action = table.action_table.get(&(current_state, terminal_name)); // Fetch action from ParsingTable
-
-        if action == None {
-            // Return Parse Error if no action is found for the current state and terminal name
+        let Some(action) = table.action_table.get(&(current_state, terminal_name)) else {
             return Err(Errors::ParserError(build_parse_error(
                 current_state,
                 &current_lookahead,
-                &table,
-                &grammar,
+                table,
+                grammar,
             )));
-        }
+        };
 
-        match action.unwrap() {
+        match action {
             Action::Shift(next_state) => {
-                // Action = Shift -> Push the current lookahead to the value stack and add the next state to the state stack
                 value_stack.push(StackValue::Term(current_lookahead.token_data.clone()));
-                state_stack.push(next_state.clone());
+                state_stack.push(*next_state);
                 current_lookahead = match lookahead_iter.next() {
                     Some(token) => token,
                     None => Token {
@@ -101,19 +96,17 @@ pub fn parse_input(
             }
 
             Action::Reduce(rule_id) => {
-                // Action = Reduce -> Remove the next n items from the value stack and build new expr from the rule and popped values
-                let rule = &grammar.rules[*rule_id].clone();
+                let rule = &grammar.rules[*rule_id];
                 let n = rule.rhs.len();
 
-                let mut children = Vec::new();
-
-                for _ in (0..n).rev() {
+                let mut children = Vec::with_capacity(n);
+                for _ in 0..n {
                     children.push(value_stack.pop().unwrap());
                     state_stack.pop().unwrap();
                 }
                 children.reverse();
 
-                let new_expr = build_expr_from_rule(rule, children);
+                let new_stack_val = build_stack_value_from_rule(rule, children);
 
                 let goto_state = *state_stack.last().unwrap();
                 let next_state = table
@@ -121,78 +114,61 @@ pub fn parse_input(
                     .get(&(goto_state, rule.lhs.clone()))
                     .unwrap();
 
-                value_stack.push(StackValue::Node(new_expr));
-                state_stack.push(next_state.clone());
+                value_stack.push(new_stack_val);
+                state_stack.push(*next_state);
             }
 
             Action::Accept => {
-                // Action = Accept -> AST has finished construction, Convert from StackValue into standalone Expr
                 let constructed_tree = value_stack.pop().unwrap();
                 match constructed_tree {
-                    StackValue::Node(valid_tree) => {
-                        return Ok(valid_tree);
-                    }
-                    StackValue::Term(_) => {
-                        panic!("")
-                    }
+                    StackValue::Node(valid_tree) => return Ok(valid_tree),
+                    _ => unreachable!("Start symbol must reduce to StackValue::Node"),
                 }
             }
         }
     }
 }
 
-/// Takes a vector of StackValues and a reference to a production rule and matches the shape to create the relevant Expr
-fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) -> Expr {
+/// Reduces popped right-hand-side `StackValue`s according to the rule's `Shapes` tag.
+fn build_stack_value_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) -> StackValue {
     match rule.rule_shape {
-        Shapes::Leaf => {
+        Shapes::Leaf | Shapes::Passthrough => {
             if children.len() != 1 {
                 panic!(
                     "Expected 1 child, instead has '{}' children.",
                     children.len()
-                )
+                );
             }
-            stack_value_to_expr(children.pop().unwrap())
-        }
-
-        Shapes::Passthrough => {
-            if children.len() != 1 {
-                panic!(
-                    "Expected 1 child, instead has '{}' children.",
-                    children.len()
-                )
-            }
-            stack_value_to_expr(children.pop().unwrap())
+            StackValue::Node(stack_value_to_expr(children.pop().unwrap()))
         }
 
         Shapes::Parenthesized => {
             if children.len() != 3 {
                 panic!(
-                    "Expected 3 child, instead has '{}' children.",
+                    "Expected 3 children, instead has '{}' children.",
                     children.len()
-                )
+                );
             }
-            stack_value_to_expr(children.remove(1))
+            StackValue::Node(stack_value_to_expr(children.remove(1)))
         }
 
         Shapes::Binary => {
             if children.len() != 3 {
                 panic!(
-                    "Expected 3 child, instead has '{}' children.",
+                    "Expected 3 children, instead has '{}' children.",
                     children.len()
-                )
+                );
             }
 
             let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-
-            children.pop().unwrap();
-
+            children.pop().unwrap(); // discard operator terminal
             let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
 
             let operator_symbol = &rule.rhs[1];
             if let Symbol::Terminal(operator_name) = operator_symbol {
-                Expr::BinaryOp(operator_name.clone(), left_expr, right_expr)
+                StackValue::Node(Expr::BinaryOp(operator_name.clone(), left_expr, right_expr))
             } else {
-                panic!("Middle symbol of Binary Shape must be a Terminal")
+                panic!("Middle symbol of Binary Shape must be a Terminal");
             }
         }
 
@@ -200,7 +176,6 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
             let mut zipped = children.into_iter().zip(rule.rhs.iter());
 
             let (name_value, _) = zipped.next().unwrap();
-
             let function_name = match name_value {
                 StackValue::Term(TokenData::Function(f_name)) => f_name,
                 _ => panic!("Invalid function name"),
@@ -208,56 +183,84 @@ fn build_expr_from_rule(rule: &ProductionRule, mut children: Vec<StackValue>) ->
 
             let parameters = zipped
                 .filter(|(_, sym)| matches!(sym, Symbol::NonTerminal(_)))
-                .map(|(child, _)| stack_value_to_expr(child))
+                .flat_map(|(child, _)| match child {
+                    StackValue::Args(args) => args,
+                    other => vec![stack_value_to_expr(other)],
+                })
                 .collect();
 
-            Expr::Function(function_name, parameters)
+            StackValue::Node(Expr::Function(function_name, parameters))
         }
+
         Shapes::Unary => {
             if children.len() != 2 {
                 panic!(
-                    "Expected 2 child, instead has '{}' children.",
+                    "Expected 2 children, instead has '{}' children.",
                     children.len()
-                )
+                );
             }
 
             let operand_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-            children.pop().unwrap();
+            children.pop().unwrap(); // discard unary operator terminal
 
             let operator_symbol = &rule.rhs[0];
             if let Symbol::Terminal(operator_name) = operator_symbol {
-                Expr::UnaryOp(operator_name.clone(), operand_expr)
+                StackValue::Node(Expr::UnaryOp(operator_name.clone(), operand_expr))
             } else {
-                panic!("First symbol of Unary Shape must be a Terminal")
+                panic!("First symbol of Unary Shape must be a Terminal");
             }
         }
+
         Shapes::Implicit => {
             if children.len() != 2 {
                 panic!(
-                    "Expected 2 child, instead has '{}' children.",
+                    "Expected 2 children, instead has '{}' children.",
                     children.len()
-                )
-            }
-
-            Expr::BinaryOp(
-                "MULT".to_string(),
-                Box::new(stack_value_to_expr(children[0].clone())),
-                Box::new(stack_value_to_expr(children[1].clone())),
-            )
-        }
-        Shapes::Equation => {
-            if children.len() != 3 {
-                panic!(
-                    "Expected 3 child, instead has '{}' children.",
-                    children.len()
-                )
+                );
             }
 
             let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-            children.pop().unwrap();
             let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
-            Expr::Equation(left_expr, right_expr)
+
+            StackValue::Node(Expr::BinaryOp("MULT".to_string(), left_expr, right_expr))
         }
+
+        Shapes::Equation => {
+            if children.len() != 3 {
+                panic!(
+                    "Expected 3 children, instead has '{}' children.",
+                    children.len()
+                );
+            }
+
+            let right_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            children.pop().unwrap(); // discard EQUALS terminal
+            let left_expr = Box::new(stack_value_to_expr(children.pop().unwrap()));
+            StackValue::Node(Expr::Equation(left_expr, right_expr))
+        }
+
+        Shapes::ArgList => match children.len() {
+            // Base case: `A -> S *ArgList`
+            1 => {
+                let first_arg = stack_value_to_expr(children.pop().unwrap());
+                StackValue::Args(vec![first_arg])
+            }
+            // Recursive case: `A -> A COMMA S *ArgList`
+            3 => {
+                let next_arg = stack_value_to_expr(children.pop().unwrap());
+                children.pop().unwrap(); // discard COMMA terminal
+                let mut args = match children.pop().unwrap() {
+                    StackValue::Args(existing) => existing,
+                    _ => panic!("First child of recursive ArgList must be StackValue::Args"),
+                };
+                args.push(next_arg);
+                StackValue::Args(args)
+            }
+            other => panic!(
+                "ArgList expected 1 or 3 children, instead has '{}' children.",
+                other
+            ),
+        },
     }
 }
 
@@ -268,7 +271,7 @@ fn build_parse_error(
     table: &ParsingTable,
     grammar: &GrammarSpec,
 ) -> ParserError {
-    let mut expected: String = "".to_string();
+    let mut expected = String::new();
     for terminal in &grammar.terminals {
         if table
             .action_table
@@ -278,10 +281,10 @@ fn build_parse_error(
             expected.push_str(&formatted_terminal);
         }
     }
-    return ParserError {
+    ParserError {
         found: format!("{:?}", lookahead_token),
-        expected: expected,
-    };
+        expected,
+    }
 }
 
 /// Helper Function to convert Stack Value to Expr
@@ -290,38 +293,45 @@ fn stack_value_to_expr(value: StackValue) -> Expr {
         StackValue::Node(expr) => expr,
         StackValue::Term(TokenData::Number(num)) => Expr::Number(Number::Int(num)),
         StackValue::Term(TokenData::Variable(var)) => Expr::Variable(var),
+        StackValue::Term(TokenData::Constant(c)) => Expr::Constant(c),
         StackValue::Term(t) => panic!("Cannot convert {:?} directly into expr", t),
+        StackValue::Args(args) => panic!(
+            "Cannot convert argument list ({} args) directly into a single Expr",
+            args.len()
+        ),
     }
 }
 
 impl std::fmt::Display for Expr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Expr::Number(num) => return write!(f, "{}", num.to_string()),
-            Expr::Variable(var) => return write!(f, "{}", var),
+            Expr::Number(num) => write!(f, "{}", num),
+            Expr::Variable(var) => write!(f, "{}", var),
             Expr::Function(function_name, expr_list) => {
-                let mut expr_list_as_string: String = Default::default();
-                for expr in expr_list {
-                    expr_list_as_string.push_str(&expr.to_string());
-                }
-
-                write!(f, "{}({})", function_name, expr_list_as_string)
+                let args: Vec<String> = expr_list.iter().map(|e| e.to_string()).collect();
+                write!(f, "{}({})", function_name, args.join(", "))
             }
             Expr::BinaryOp(operator_name, arg1, arg2) => {
-                write!(
-                    f,
-                    "{} {} {}",
-                    arg1.to_string(),
-                    operator_name,
-                    arg2.to_string()
-                )
+                let op_sym = match operator_name.as_str() {
+                    "PLUS" => "+",
+                    "MINUS" => "-",
+                    "MULT" => "*",
+                    "DIV" => "/",
+                    "EXP" => "^",
+                    other => other,
+                };
+                write!(f, "({} {} {})", arg1, op_sym, arg2)
             }
             Expr::UnaryOp(operator_name, arg) => {
-                write!(f, "{}{}", arg.to_string(), operator_name)
+                let op_sym = match operator_name.as_str() {
+                    "MINUS" => "-",
+                    "PLUS" => "+",
+                    other => other,
+                };
+                write!(f, "({}{})", op_sym, arg)
             }
-            Expr::Equation(lhs, rhs) => {
-                write!(f, "{} = {}", lhs.to_string(), rhs.to_string())
-            }
+            Expr::Equation(lhs, rhs) => write!(f, "{} = {}", lhs, rhs),
+            Expr::Constant(c) => write!(f, "{}", c),
         }
     }
 }
@@ -329,21 +339,22 @@ impl std::fmt::Display for Expr {
 impl std::fmt::Display for Number {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Number::Int(num) => return write!(f, "{}", num.to_string()),
-            Number::Rational(rational) => {
-                let sign_str = if rational.sign != crate::big_num::types::Sign::Negative {
-                    "".to_string()
-                } else {
-                    "-".to_string()
-                };
-                return write!(
-                    f,
-                    "{}{}/{}",
-                    sign_str,
-                    rational.numerator.to_string(),
-                    rational.denominator.to_string()
-                );
-            }
+            Number::Int(num) => write!(f, "{}", num),
+            Number::Rational(rational) => match rational.sign {
+                Sign::Zero => write!(f, "0"),
+                sign => {
+                    let sign_str = if sign == Sign::Negative { "-" } else { "" };
+                    if rational.denominator == BigInt::one() {
+                        write!(f, "{}{}", sign_str, rational.numerator)
+                    } else {
+                        write!(
+                            f,
+                            "{}{}/{}",
+                            sign_str, rational.numerator, rational.denominator
+                        )
+                    }
+                }
+            },
         }
     }
 }
@@ -352,26 +363,30 @@ impl Number {
     pub fn to_rational(&self) -> BigRational {
         match self {
             Number::Int(big_int) => {
-                return BigRational {
-                    sign: big_int.sign.clone(),
-                    numerator: big_int.clone(),
-                    denominator: BigInt::one(),
-                };
+                if big_int.sign == Sign::Zero {
+                    BigRational::zero()
+                } else {
+                    // Keep numerator strictly positive so BigRational's invariant holds
+                    let pos_num = if big_int.sign == Sign::Negative {
+                        big_int.negate()
+                    } else {
+                        big_int.clone()
+                    };
+                    BigRational {
+                        sign: big_int.sign.clone(),
+                        numerator: pos_num,
+                        denominator: BigInt::one(),
+                    }
+                }
             }
-            Number::Rational(big_rational) => {
-                return big_rational.clone();
-            }
+            Number::Rational(big_rational) => big_rational.clone(),
         }
     }
 
     pub fn negate(&self) -> Number {
         match self {
-            Number::Int(big_int) => {
-                return Number::Int(big_int.negate());
-            }
-            Number::Rational(big_rational) => {
-                return Number::Rational(big_rational.negate());
-            }
+            Number::Int(big_int) => Number::Int(big_int.negate()),
+            Number::Rational(big_rational) => Number::Rational(big_rational.negate()),
         }
     }
 }

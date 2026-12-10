@@ -2,7 +2,8 @@ use crate::{
     big_num::types::*,
     main_engine::{
         functions::{Registry, fn_logs::exact_rational_log},
-        simplify::{EngineError, simplify},
+        simplify::simplify,
+        types::*,
     },
     parser::driver::*,
 };
